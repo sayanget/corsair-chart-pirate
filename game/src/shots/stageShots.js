@@ -95,61 +95,56 @@ function finish(ctx, paint) {
 }
 
 /**
- * The cover: the Magpie under full sail looses her starboard battery into the Brethren's marked
- * frigate, the VNS Resolute, as the frigate's own broadside answers; a Raven sloop on the horizon.
+ * The cover, framed like a film still: the Magpie close in the foreground under full, sunlit sail,
+ * seen from her port quarter, her guns run out to starboard, where the red cannon arc spreads over the
+ * water toward the Brethren's marked frigate, the VNS Resolute, hull-up on the horizon. The
+ * frigate's ranging shots fall short in the arc. The HUD is in its compact (Tab) state.
  */
 function broadsideScene(ctx) {
   const { world, view, hud } = ctx;
   const p = world.player;
   seasonedCaptain(world);
   exploreRoute(world, [[0, 300], [-600, 0], [-1300, -300], [-900, -900], [-200, -800], [200, -300], [900, -700], [1300, 100]]);
-  const h = 0.55;
+  // The frigate bears just right of the lens's line, which looks away from the low sun.
+  const toE = LIT_BEARING + cam(5, 0.12);
+  const h = wrapAngle(toE - Math.PI / 2 + cam(6, 0.18));
   p.x = 560;
   p.z = -150;
   p.heading = h;
-  p.speed = 24;
-  world.wind.dir = wrapAngle(h + 2.1);
+  p.speed = 22;
+  world.wind.dir = wrapAngle(h + cam(9, 0.85)); // a broad reach: wind over the port quarter, sails full
   world.wind.speed = 17;
-  // She starts on the bow and closes on the opposite course, so she is abeam when the guns speak.
-  const eo = dirOf(h + Math.PI / 2 - cam(5, 0.7), cam(6, 140));
-  const frigate = makeBountyShip(world, spawnShip(world, 'navy', p.x + eo.x, p.z + eo.z, wrapAngle(h + Math.PI - 0.12), world.rng));
+  const eo = dirOf(toE + cam(10, -0.15), cam(7, 530));
+  const frigate = makeBountyShip(world, spawnShip(world, 'navy', p.x + eo.x, p.z + eo.z, wrapAngle(toE + Math.PI / 2 + 0.35), world.rng));
   frigate.speed = 14;
   frigate.seen = true;
-  frigate.hull = frigate.hullMax * 0.66;
-  frigate.fire = 0.4; // an earlier broadside left her smouldering
-  frigate.shot = 'chain'; // she fires high, at the Magpie's rigging
-  const so = dirOf(h + cam(7, 0.65), cam(8, 750));
-  const sloop = spawnShip(world, 'pirate', p.x + so.x, p.z + so.z, wrapAngle(h + 2.6), world.rng);
-  sloop.hostile = true;
-  sloop.seen = true;
-  const mo = dirOf(h + 0.35, 1150);
-  spawnShip(world, 'merchant', p.x + mo.x, p.z + mo.z, wrapAngle(h - 1.2), world.rng).seen = true;
-  step(world, 1.0);
-  // Both broadsides go off together: hers rakes the Magpie, ours smashes into her side.
-  const atUs = leadPoint(frigate, p);
-  fireBroadside(world, frigate, 'starboard', atUs.x, atUs.z, world.rng);
-  step(world, 0.25);
-  const lead = leadPoint(p, frigate);
-  fireBroadside(world, p, 'starboard', lead.x, lead.z, world.rng);
-  step(world, cam(4, 1.5));
+  frigate.hull = frigate.hullMax * 0.82;
+  step(world, 0.6);
+  // Her ranging broadside, fired long: the balls drop short, white columns inside our arc.
+  fireBroadside(world, frigate, 'port', p.x + (frigate.x - p.x) * 0.38, p.z + (frigate.z - p.z) * 0.38, world.rng);
+  step(world, cam(4, 3.1));
   logLine(world, `The marked frigate! ${frigate.name}: ${world.bounty.reward} g bounty`, 'bad');
-  logLine(world, `Sail ho! ${sloop.name} (Raven Sloop)`, 'bad');
-  logLine(world, 'Starboard battery: fire as she bears!', 'good');
-  world.log.splice(0, world.log.length - 3);
+  logLine(world, 'Starboard battery run out: ready to fire!', 'good');
+  world.log.splice(0, world.log.length - 2);
+  p.reload.starboard = 0;
   const sol = aimSolution(world, p, { x: frigate.x, z: frigate.z }, 'starboard');
-  // Frame from the Magpie's port quarter, looking across her deck down the arc to the frigate.
-  const toF = Math.atan2(frigate.x - p.x, -(frigate.z - p.z));
-  const back = dirOf(toF + cam(1, -0.8), -cam(0, 115));
-  const look = cam(3, 0.5);
-  const lx = p.x + (frigate.x - p.x) * look;
-  const lz = p.z + (frigate.z - p.z) * look;
+  // From her port quarter, low and close, sails lit by the sun behind the lens, looking across
+  // the deck down the arc to the frigate.
+  const f = dirOf(h, 1);
+  const port = dirOf(h - Math.PI / 2, 1);
+  const cx = p.x + f.x * cam(0, -45) + port.x * cam(1, 70);
+  const cz = p.z + f.z * cam(0, -45) + port.z * cam(1, 70);
+  const lk = dirOf(toE, cam(3, 60));
   finish(ctx, () => {
     view.sync(world.time, 0);
-    view.rig.place(p.x + back.x, cam(2, 46), p.z + back.z, lx, 8, lz);
+    view.camera.fov = cam(8, 40);
+    view.camera.updateProjectionMatrix();
+    view.rig.place(cx, cam(2, 44), cz, p.x + lk.x, 4, p.z + lk.z);
     view.arcs.update(world.time, sol.arcs, null);
+    hud.compact(true);
     hud.show(true);
     hud.draw(view, 1, sol);
-    hud.banners.shout('BROADSIDE!', `Starboard guns — ${p.guns} balls away`, 0, true);
+    hud.banners.shout('CLEAR FOR ACTION!', `${frigate.name} hull-up to starboard — guns run out`, 0, true);
     view.render(world.time);
   });
 }
@@ -197,6 +192,7 @@ function boardingScene(ctx) {
     view.arcs.update(world.time, sol.arcs, null);
     hud.show(true);
     hud.draw(view, 1, sol);
+    hud.compact(true);
     hud.banners.shout('COLOURS STRUCK!', 'Saffron Purse yields \u2014 grapnels away! (F)', 0, true);
     view.render(world.time);
   });
@@ -228,6 +224,7 @@ function portScene(ctx) {
   world.dockedAt = isle;
   const port = createPortScreen(document.getElementById('port'), world, () => {});
   port.open(isle);
+  hud.compact(true);
   hud.portMode(true);
   finish(ctx, () => {
     view.sync(world.time, 0);
@@ -266,6 +263,7 @@ function chartScene(ctx) {
   finish(ctx, () => {
     view.sync(world.time, 0);
     view.rig.update(0, p);
+    hud.compact(true);
     hud.show(true);
     hud.draw(view, 1);
     hud.drawFullChart();

@@ -1,7 +1,8 @@
 // Draws the world as it stands: keeps a model for every ship (made when it appears, dropped when
 // it is gone), poses each on the swell with heel, recoil and a sinking list, braces and furls the
 // sails to the wind and the order given, streams the flags, and turns the simulation's events
-// (muzzle flashes, hits, splashes) into smoke, spray and splinters.
+// (muzzle flashes, hits, splashes, balls striking land) into smoke, spray, splinters and dust.
+// When an island hides the Magpie or her arc, a see-through pass draws them as a silhouette.
 import * as THREE from '../../vendor/three.module.min.js';
 import { angleDiff, clamp, forwardOf } from '../core/mathUtil.js';
 import { createStage } from './sceneSetup.js';
@@ -13,6 +14,7 @@ import { createEffects } from './effects.js';
 import { createArcOverlay } from './arcOverlay.js';
 import { createCameraRig } from './cameraRig.js';
 import { createRandom } from '../core/random.js';
+import { landHeight, lineHitsLand } from '../world/archipelago.js';
 
 export function createWorldView(canvas, world) {
   const stage = createStage(canvas);
@@ -20,9 +22,10 @@ export function createWorldView(canvas, world) {
   const ocean = createOcean(scene, world.isles, sunDir);
   const sky = createSky(scene, sunDir);
   const islands = createIslands(scene, world.isles, world.seed);
-  const fx = createEffects(scene, createRandom(world.seed + 5));
-  const arcs = createArcOverlay(scene);
-  const rig = createCameraRig(camera);
+  const ground = (x, z) => landHeight(world.isles, x, z);
+  const fx = createEffects(scene, createRandom(world.seed + 5), ground);
+  const arcs = createArcOverlay(scene, world.isles);
+  const rig = createCameraRig(camera, world.isles);
   const models = new Map();
   const ballMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.4, metalness: 0.6 }), 400);
   ballMesh.frustumCulled = false;
@@ -31,6 +34,23 @@ export function createWorldView(canvas, world) {
   const v3 = new THREE.Vector3();
   let emitClock = 0;
   const vr = createRandom(world.seed + 9);
+  // See-through pass: when a hill stands between the lens and the Magpie (or her guns' arc), she
+  // and the fan are drawn again as a faint silhouette wherever the land hides them. Islands are on
+  // layer 1 (redrawn depth-only), the player's hull and rig on layer 2, the ghost fans on layer 3.
+  const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+  const ghostMat = new THREE.MeshBasicMaterial({
+    color: 0xfff0cc, transparent: true, opacity: 0.3, depthWrite: false, depthFunc: THREE.GreaterDepth, side: THREE.DoubleSide, fog: false,
+  });
+  const occluded = (x, y, z) => {
+    const c = camera.position;
+    return lineHitsLand(world.isles, c.x, c.y, c.z, x, y, z, 0.5) >= 0;
+  };
+  function needsGhost() {
+    const p = world.player;
+    if (!p) return false;
+    if (occluded(p.x, 4, p.z) || occluded(p.x, p.klass.length * 0.9, p.z)) return true;
+    return arcs.points().some((q) => occluded(q.x, 1, q.z));
+  }
 
   const ev = world.events;
   ev.on('muzzle', (b) => {
@@ -45,11 +65,13 @@ export function createWorldView(canvas, world) {
     if (ship === world.player) rig.kick(0.7);
   });
   ev.on('splash', (s) => fx.splash(s.x, s.z));
+  ev.on('landHit', (s) => fx.landHit(s.x, s.y, s.z));
 
   function modelFor(ship) {
     let m = models.get(ship.id);
     if (!m) {
       m = buildShipModel(ship.cls, ship.faction);
+      if (ship === world.player) m.group.traverse((o) => o.layers.enable(2));
       scene.add(m.group);
       models.set(ship.id, m);
     }
@@ -140,7 +162,24 @@ export function createWorldView(canvas, world) {
       sky.update(c.x, c.z);
       fx.setViewport(renderer.domElement.height);
       renderer.render(scene, camera);
+      if (!needsGhost()) return;
+      const auto = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      camera.layers.set(1);
+      scene.overrideMaterial = depthOnly;
+      renderer.render(scene, camera);
+      camera.layers.set(2);
+      scene.overrideMaterial = ghostMat;
+      renderer.render(scene, camera);
+      scene.overrideMaterial = null;
+      camera.layers.set(3);
+      renderer.render(scene, camera);
+      camera.layers.set(0);
+      renderer.autoClear = auto;
     },
+    /** Is the world point hidden from the lens by an island? */
+    occluded,
     /** Screen position (CSS px) of a world point, or null when behind the camera. */
     project(x, y, z) {
       v3.set(x, y, z).project(camera);
@@ -153,7 +192,11 @@ export function createWorldView(canvas, world) {
       const dir = v3.sub(camera.position).normalize();
       if (dir.y > -0.001) return null;
       const t = -camera.position.y / dir.y;
-      return { x: camera.position.x + dir.x * t, z: camera.position.z + dir.z * t };
+      const x = camera.position.x + dir.x * t;
+      const z = camera.position.z + dir.z * t;
+      // The pointer on a hillside (or the sight line through one) is no aim at the sea.
+      if (landHeight(world.isles, x, z) > 0 || occluded(x, 0.5, z)) return null;
+      return { x, z };
     },
   };
 }

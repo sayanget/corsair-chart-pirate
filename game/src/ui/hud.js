@@ -49,6 +49,13 @@ export function createHud(world) {
 
   return {
     banners,
+    /** The compact HUD: slim cards for crew & cargo, goals, chart, wind and ship bars. */
+    compact(on) {
+      $('hud').classList.toggle('compact', on);
+    },
+    toggleCompact() {
+      $('hud').classList.toggle('compact');
+    },
     show(on) {
       $('hud').classList.toggle('hidden', !on);
     },

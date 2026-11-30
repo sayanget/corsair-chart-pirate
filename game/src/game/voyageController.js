@@ -88,6 +88,11 @@ export function runVoyage({ world, view, hud, sound, startAtSea }) {
   function handleActions() {
     const actions = input.takeActions();
     for (const a of actions) {
+      // Tab folds the HUD down to slim cards (or opens it out) wherever the HUD is up.
+      if (a === 'hud') {
+        hud.toggleCompact();
+        continue;
+      }
       if (mode === 'title') {
         if (a === 'confirm' || a === 'click') setMode('sea');
         continue;

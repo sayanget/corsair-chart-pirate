@@ -1,6 +1,8 @@
 // Cannonballs in flight: simple ballistics (gravity, no drag), a hit test against every hull's
-// footprint, and a splash where they fall short. Each ball waits out its ripple delay first.
+// footprint and against the islands' ground (a ball that meets a hillside bursts in dust and rock,
+// it does not fly through), and a splash where they fall short into open water. Each ball waits out its ripple delay first.
 import { applyShotHit } from './damage.js';
+import { landHeight } from '../world/archipelago.js';
 
 export const GRAVITY = 60;
 
@@ -39,6 +41,13 @@ export function stepProjectiles(world, dt, rng) {
           done = true;
           break;
         }
+      }
+    }
+    if (!done && b.y < 200) {
+      const ground = landHeight(world.isles, b.x, b.z);
+      if (ground > 0.2 && b.y <= ground) {
+        world.events.emit('landHit', { x: b.x, y: ground, z: b.z, owner: b.owner });
+        done = true;
       }
     }
     if (!done && b.y <= 0) {

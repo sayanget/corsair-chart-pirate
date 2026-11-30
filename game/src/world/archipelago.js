@@ -75,3 +75,49 @@ export function hoardSpot(isles) {
   const atoll = isles.find((i) => i.kind === 'hoard');
   return { x: atoll.x, z: atoll.z + atoll.r + 70, isle: atoll };
 }
+
+/** The island's ground height at a world point: the very profile the island mesh is built from
+ * (radial fraction of the lumpy coast, bump by bearing, the volcano's crater), so collision, the
+ * camera, cannonballs and labels all agree with what is drawn. Below the sea off the beach. */
+export function terrainHeight(isle, x, z) {
+  const dx = x - isle.x;
+  const dz = z - isle.z;
+  const d = Math.hypot(dx, dz);
+  if (d > isle.r * 1.9) return -40;
+  const a = Math.atan2(dx, -dz);
+  const t = d / coastRadius(isle, a);
+  if (t > 1.25) return -40;
+  if (t > 1) return -6 * (t - 1) / 0.25 + 0.6;
+  const bump = 1 + 0.25 * Math.sin(a * 3 + isle.seed) * (1 - t);
+  let h = isle.height * Math.pow(Math.max(0, 1 - t * t), 1.4) * bump;
+  if (isle.volcano && t < 0.16) h -= (0.16 - t) * isle.height * 1.6;
+  return Math.max(0.6, h + (t > 0.82 ? 0 : 2.5));
+}
+
+/** The highest ground of any island at (x, z); -40 (sea bed) out at sea. */
+export function landHeight(isles, x, z) {
+  let best = -40;
+  for (const isle of isles) {
+    const dx = x - isle.x;
+    const dz = z - isle.z;
+    const reach = isle.r * 1.9;
+    if (dx * dx + dz * dz > reach * reach) continue;
+    const h = terrainHeight(isle, x, z);
+    if (h > best) best = h;
+  }
+  return best;
+}
+
+/** Does the straight line a -> b pass under any island's ground (plus `margin`)? Returns the
+ * fraction along the line of the first blocked sample, or -1 when the line is clear. */
+export function lineHitsLand(isles, ax, ay, az, bx, by, bz, margin = 0, steps = 0) {
+  const len = Math.hypot(bx - ax, bz - az);
+  const n = steps || Math.max(6, Math.min(48, Math.ceil(len / 12)));
+  for (let i = 1; i < n; i += 1) {
+    const s = i / n;
+    const y = ay + (by - ay) * s;
+    if (y > 260) continue;
+    if (landHeight(isles, ax + (bx - ax) * s, az + (bz - az) * s) + margin > y) return s;
+  }
+  return -1;
+}

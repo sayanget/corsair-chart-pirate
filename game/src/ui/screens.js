@@ -12,7 +12,7 @@ const HELP = `<div class="panel dialog"><h2>Captain's Notes</h2>
     <span><kbd>Mouse</kbd> Aim on the water</span><span><kbd>Click</kbd> Fire the side you aim at</span>
     <span><kbd>1</kbd> Round shot: smashes hulls</span><span><kbd>2</kbd> Chain shot: shreds canvas</span>
     <span><kbd>3</kbd> Grapeshot: clears decks</span><span><kbd>F</kbd> Dock, board a struck ship, dive</span>
-    <span><kbd>M</kbd> Captain's chart</span><span><kbd>C</kbd> High tactical camera</span>
+    <span><kbd>M</kbd> Captain's chart</span><span><kbd>C</kbd> High tactical camera</span><span><kbd>Tab</kbd> Compact / full HUD</span>
   </div>
   <p>The wind decides everything: inside the red NO-GO wedge she stops, she flies on a beam or broad reach. The Wind &amp; Point of Sail card draws her speed polar; the needle shows the share of the wind's drive she gets now.
   Cargo and guns weigh her down; hands load the guns faster and win boardings. Sign on a master gunner, bosun and navigator in port taverns for their perks.

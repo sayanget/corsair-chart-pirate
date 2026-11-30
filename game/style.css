@@ -41,7 +41,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; fon
 }
 
 /* Voyage goals, top left */
-#goals { left: 14px; top: 12px; width: 300px; font-size: 15px; padding: 8px 12px 8px; }
+#leftCol { position: absolute; left: 14px; top: 12px; display: flex; flex-direction: column; gap: 12px; }
+#leftCol > .panel { position: relative; }
+#goals { width: 300px; font-size: 15px; padding: 8px 12px 8px; }
 #goals .goal { display: flex; align-items: baseline; gap: 5px; font-size: 16px; line-height: 21px; white-space: nowrap; }
 #goals .goal b { font-family: var(--title); font-size: 19px; font-weight: normal; color: #4a2a0c; }
 #goals .goal .gold { margin-left: auto; font-family: var(--title); font-size: 18px; color: #8a5a06; }
@@ -63,7 +65,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; fon
 .bar.windbar i { background: linear-gradient(90deg, #c4281a, #dea028 35%, #3c9650 80%); }
 
 /* Crew & cargo, left */
-#crewCargo { left: 14px; top: 226px; width: 300px; font-size: 15px; padding: 8px 12px; }
+#crewCargo { width: 300px; font-size: 15px; padding: 8px 12px; }
 #crewCargo .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; }
 #crewCargo .row b { font-family: var(--title); font-size: 19px; font-weight: normal; }
 #crewCargo .sub { font-size: 14px; color: var(--ink2); margin-bottom: 3px; white-space: nowrap; }
@@ -222,11 +224,11 @@ kbd { display: inline-block; min-width: 16px; padding: 0 5px; margin-right: 3px;
 /* Damage numbers */
 #floaters { position: absolute; inset: 0; pointer-events: none; }
 .dmg { position: absolute; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; font-family: var(--title); line-height: 1; }
-.dmg { background: rgba(30, 10, 4, 0.62); border-radius: 6px; padding: 2px 8px 3px; border: 1px solid rgba(255, 200, 120, 0.5); }
-.dmg b { display: block; font-weight: normal; font-size: 28px; letter-spacing: 1px; text-shadow: 0 2px 2px #000; }
+.dmg { background: rgba(30, 10, 4, 0.55); border-radius: 5px; padding: 1px 5px 2px; border: 1px solid rgba(255, 200, 120, 0.5); }
+.dmg b { display: inline-block; margin: 0 3px; font-weight: normal; font-size: 19px; letter-spacing: 1px; text-shadow: 0 2px 2px #000; }
 .dmg b.h { color: #ffb347; }
-.dmg b.c { color: #a8dcff; font-size: 23px; }
-.dmg b.s { color: #fff4d6; font-size: 21px; }
+.dmg b.c { color: #a8dcff; font-size: 16px; }
+.dmg b.s { color: #fff4d6; font-size: 15px; }
 .dmg.ours { border-color: rgba(255, 90, 70, 0.7); }
 .dmg.ours b.h { color: #ff6a50; }
 
@@ -235,4 +237,70 @@ kbd { display: inline-block; min-width: 16px; padding: 0 5px; margin-right: 3px;
 .tag.enemy .ho { box-shadow: 0 0 0 2px rgba(255, 240, 210, 0.85); }
 
 /* In port: goals and crew & cargo stay beside the market sheet */
-#hud.in-port > :not(#goals):not(#crewCargo) { display: none; }
+#hud.in-port > :not(#leftCol) { display: none; }
+
+/* Labels behind an island: smaller and faint, never full strength over the hill */
+.tag.masked { transform: translate(-50%, -100%) scale(0.8); }
+.arc-tag.masked { opacity: 0.45; }
+.arc-tag .land { color: #ffb08a; font-style: italic; }
+
+/* Compact HUD (Tab): slim cards round the edges so the sea and the ships are the picture */
+#hud.compact .panel { padding: 5px 9px 6px; box-shadow: 0 0 0 2px rgba(240, 220, 170, 0.45), 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 0 16px rgba(120, 80, 30, 0.3); }
+#hud.compact .panel-title { font-size: 16px; margin: -1px 0 3px; padding-bottom: 1px; border-bottom-width: 1px; }
+#hud.compact #leftCol { gap: 8px; top: 10px; left: 10px; }
+#hud.compact #goals { width: 214px; }
+#hud.compact #goals .goal { font-size: 13px; line-height: 16px; }
+#hud.compact #goals .goal b { font-size: 15px; }
+#hud.compact #goals .goal .gold { font-size: 14px; }
+#hud.compact #goals .goal .muted { font-size: 11.5px; }
+#hud.compact #goals .goal-sub { display: none; }
+#hud.compact .bar { height: 6px; margin: 1px 0 3px; }
+#hud.compact .ck { width: 10px; height: 10px; font-size: 9px; line-height: 10px; }
+#hud.compact .coin { width: 12px; height: 12px; }
+#hud.compact #crewCargo { width: 214px; }
+#hud.compact #crewCargo .row { font-size: 13px; }
+#hud.compact #crewCargo .row b { font-size: 15px; }
+#hud.compact #crewCargo .sub, #hud.compact .officers, #hud.compact .effect, #hud.compact .good .hint { display: none; }
+#hud.compact .shot-pick { margin: 1px 0 3px; }
+#hud.compact .shot-pick span { font-size: 10.5px; padding: 0; white-space: nowrap; }
+#hud.compact #crewCargo .goods { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; padding-top: 2px; }
+#hud.compact .good { font-size: 12.5px; line-height: 16px; gap: 4px; }
+#hud.compact .good .gn { width: auto; flex: 1; }
+#hud.compact .good .q { font-size: 14px; width: auto; }
+#hud.compact .good .sw { width: 9px; height: 9px; }
+#hud.compact #chartBox { right: 10px; top: 10px; width: 176px; padding: 5px 8px 8px; }
+#hud.compact #chartBox .panel-title { font-size: 14px; white-space: nowrap; }
+#hud.compact #chartCanvas { width: 158px; height: 158px; }
+#hud.compact #roseBox { right: 10px; bottom: 32px; width: 248px; padding: 4px 8px 6px; }
+#hud.compact #roseBox .panel-title { font-size: 14px; margin-bottom: 2px; }
+#hud.compact #roseCanvas { width: 112px; height: 112px; }
+#hud.compact #roseText { font-size: 11.5px; line-height: 1.15; }
+#hud.compact #roseText .big { font-size: 22px; }
+#hud.compact #roseText .pos { font-size: 16px; }
+#hud.compact #roseText b { font-size: 13px; }
+#hud.compact #roseText .muted { display: none; }
+#hud.compact #roseText .bar { height: 6px; }
+#hud.compact #shipBars { bottom: 32px; width: 430px; gap: 8px; padding: 4px 9px 5px; left: 50%; }
+#hud.compact .gun { font-size: 14px; }
+#hud.compact .gun .gauge { height: 9px; }
+#hud.compact .gun .lbl { font-size: 11px; }
+#hud.compact .mid .lab { font-size: 11px; }
+#hud.compact .sailset span { font-size: 10.5px; }
+#hud.compact #log { left: 10px; bottom: 32px; width: 250px; font-size: 12px; }
+#hud.compact #log div:nth-last-child(n+3) { display: none; }
+#hud.compact #prompt { bottom: 112px; font-size: 20px; }
+#hud.compact #banner { font-size: 42px; letter-spacing: 2px; }
+#hud.compact #banner small { font-size: 16px; }
+#hud.compact #keyStrip { bottom: 5px; font-size: 12px; gap: 10px; padding: 1px 10px; }
+#hud.compact #keyStrip span:not(.k-min) { display: none; }
+#keyStrip i { font-style: normal; }
+#hud:not(.compact) .k-compact, #hud.compact .k-full { display: none; }
+#hud.compact .tag .ho { font-size: 17px; padding: 0 7px; }
+#hud.compact .tag .nm { font-size: 15px; }
+#hud.compact .tag .cl { font-size: 11.5px; }
+#hud.compact .tag .bounty { font-size: 14px; }
+#hud.compact .tag .hp { width: 72px; height: 5px; }
+#hud.compact .tag .pin { height: 10px; }
+#hud.compact .arc-tag b { font-size: 18px; }
+#hud.compact .arc-tag span { font-size: 12px; }
+#hud.compact .arc-tick { font-size: 11.5px; }

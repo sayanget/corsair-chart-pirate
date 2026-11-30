@@ -28,6 +28,7 @@ export function createSoundBoard() {
       });
       ev.on('hit', (h) => sfx.crunch(0.6 * falloff(h.x, h.z)));
       ev.on('splash', (s) => sfx.splash(0.35 * falloff(s.x, s.z)));
+      ev.on('landHit', (s) => sfx.thud(0.6 * falloff(s.x, s.z)));
       ev.on('sailSet', () => sfx.creak());
       ev.on('prize', () => sfx.coins());
       ev.on('hoard', () => sfx.coins());

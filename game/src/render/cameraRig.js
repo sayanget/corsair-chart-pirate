@@ -2,8 +2,25 @@
 // a turn reads on screen, orbits with a right-drag, zooms with the wheel, and (C) lifts to a high
 // tactical view for a sea fight. It never rolls with the swell, so the horizon stays steady.
 import { angleDiff, clamp, wrapAngle } from '../core/mathUtil.js';
+import { landHeight } from '../world/archipelago.js';
 
-export function createCameraRig(camera) {
+const CLEAR = 7; // yards of air kept between the sight line and the ground
+const PULLS = [1, 0.88, 0.77, 0.67];
+
+/** For a camera `dist` astern on bearing `yaw` at `height`, how high must it sit so the line to
+ * the ship clears the land? (Each ground sample s along the line asks y(s) >= ground + CLEAR.) */
+function clearHeight(isles, x, z, fx, fz, dist, height, ty) {
+  let need = height;
+  for (let i = 1; i <= 14; i += 1) {
+    const s = i / 14;
+    const g = landHeight(isles, x - fx * dist * s, z - fz * dist * s) + CLEAR;
+    if (g <= ty) continue;
+    need = Math.max(need, ty + (g - ty) / s);
+  }
+  return need;
+}
+
+export function createCameraRig(camera, isles = []) {
   const rig = {
     yaw: 0,
     orbit: 0,
@@ -15,6 +32,8 @@ export function createCameraRig(camera) {
     x: 0,
     z: 0,
     snap: true,
+    pull: 1,
+    rise: 0,
   };
   rig.update = (dt, ship, control = { drag: 0, wheel: 0 }, focus = null) => {
     // In a fight, swing the view toward the enemy's side and draw back so a broadside target
@@ -36,14 +55,38 @@ export function createCameraRig(camera) {
     rig.lift += ((rig.tactical ? 1 : 0) - rig.lift) * (rig.snap ? 1 : 1 - Math.exp(-3 * dt));
     rig.x += (ship.x - rig.x) * (rig.snap ? 1 : 1 - Math.exp(-8 * dt));
     rig.z += (ship.z - rig.z) * (rig.snap ? 1 : 1 - Math.exp(-8 * dt));
-    rig.snap = false;
     const yaw = rig.yaw + rig.orbit + rig.combatYaw;
     const dist = (100 + rig.combatPull * 40 + rig.lift * 120) * rig.zoom;
     const height = (38 + rig.combatPull * 16 + rig.lift * 190) * rig.zoom;
     const fx = Math.sin(yaw);
     const fz = -Math.cos(yaw);
-    camera.position.set(rig.x - fx * dist, height, rig.z - fz * dist);
+    // Never into a hillside: with land astern, draw in toward the ship and rise over the ridge,
+    // choosing the least change that keeps the deck and the guns' arc in sight. Eases in quickly
+    // (the ground comes first) and back out slowly, so the view never pops.
+    let wantPull = 1;
+    let wantRise = 0;
+    if (isles.length) {
+      let best = null;
+      for (const k of PULLS) {
+        const need = clearHeight(isles, rig.x, rig.z, fx, fz, dist * k, height * k, 10) - height * k;
+        const cost = need + (1 - k) * 130; // rising over the ridge reads better than crowding the deck
+        if (!best || cost < best.cost) best = { k, need, cost };
+        if (need <= 0.5) break;
+      }
+      wantPull = best.k;
+      wantRise = Math.max(0, best.need);
+    }
+    const rate = (closer) => (rig.snap ? 1 : 1 - Math.exp(-(closer ? 7 : 1.2) * dt));
+    rig.pull += (wantPull - rig.pull) * rate(wantPull < rig.pull);
+    rig.rise += (wantRise - rig.rise) * rate(wantRise > rig.rise);
+    let cx = rig.x - fx * dist * rig.pull;
+    let cz = rig.z - fz * dist * rig.pull;
+    let cy = height * rig.pull + rig.rise;
+    // Hard floor: whatever the easing, the lens itself stays above the ground under it.
+    if (isles.length) cy = Math.max(cy, landHeight(isles, cx, cz) + CLEAR);
+    camera.position.set(cx, cy, cz);
     camera.lookAt(rig.x + fx * 30, 8, rig.z + fz * 30);
+    rig.snap = false;
     // Gun recoil and hits shake the view for a heartbeat (cannon fire with weight behind it).
     if (rig.shake > 0.001) {
       rig.shakeT += dt * 60;

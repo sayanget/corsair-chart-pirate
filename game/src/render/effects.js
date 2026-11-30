@@ -42,7 +42,7 @@ function puffTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-function createLayer(scene, capacity, additive, map) {
+function createLayer(scene, capacity, additive, map, ground = null) {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(capacity * 3);
   const col = new Float32Array(capacity * 3);
@@ -91,6 +91,15 @@ function createLayer(scene, capacity, additive, map) {
           p.y = p.floor;
           p.vy = 0;
         }
+        // Smoke and spray never pass into a hillside: they ride up over the ground and thin out.
+        if (ground && p.y < 140) {
+          const g = ground(p.x, p.z);
+          if (g > 0 && p.y < g + 1) {
+            p.y = g + 1;
+            p.vy = Math.max(p.vy, 0);
+            p.age += dt * 3;
+          }
+        }
       }
       for (const p of parts) {
         const t = p.age / p.life;
@@ -111,10 +120,10 @@ function createLayer(scene, capacity, additive, map) {
   };
 }
 
-export function createEffects(scene, rng) {
+export function createEffects(scene, rng, ground = null) {
   const map = puffTexture();
-  const smoke = createLayer(scene, 3600, false, map);
-  const glow = createLayer(scene, 1400, true, map);
+  const smoke = createLayer(scene, 3600, false, map, ground);
+  const glow = createLayer(scene, 1400, true, map, ground);
   const R = (a, b) => a + (b - a) * rng();
   const fx = {
     smoke,
@@ -136,6 +145,18 @@ export function createEffects(scene, rng) {
       for (let i = 0; i < 4; i += 1) {
         glow.spawn({ x: x + dx * i * 2.2, y, z: z + dz * i * 2.2, vx: dx * 34, vy: 0, vz: dz * 34, life: 0.22, size0: 30 - i * 5, size1: 8, alpha: 1, color: [1, 0.74, 0.3], windK: 0, drag: 6 });
       }
+    },
+    /** A ball striking land: a fan of rock chips and earth thrown up, then a slow brown dust cloud. */
+    landHit(x, y, z) {
+      for (let i = 0; i < 16; i += 1) {
+        const a = rng() * Math.PI * 2;
+        const v = R(6, 20);
+        smoke.spawn({ x, y: y + 0.5, z, vx: Math.sin(a) * v, vy: R(10, 26), vz: Math.cos(a) * v, grav: 42, life: R(0.8, 1.4), size0: R(1.8, 3.2), size1: 1.4, alpha: 1, color: [0.32 + R(0, 0.1), 0.27 + R(0, 0.08), 0.2], windK: 0, drag: 0.3, floor: y - 1 });
+      }
+      for (let i = 0; i < 7; i += 1) {
+        smoke.spawn({ x: x + R(-3, 3), y: y + R(0, 3), z: z + R(-3, 3), vx: R(-3, 3), vy: R(2, 7), vz: R(-3, 3), life: R(2.4, 4), size0: R(6, 10), size1: R(20, 32), alpha: 0.6, color: [0.6, 0.5, 0.38], windK: 0.35, drag: 1 });
+      }
+      glow.spawn({ x, y: y + 1, z, vx: 0, vy: 0, vz: 0, life: 0.25, size0: 9, size1: 16, alpha: 0.7, color: [1, 0.7, 0.4], windK: 0, drag: 0 });
     },
     splash(x, z) {
       for (let i = 0; i < 16; i += 1) {

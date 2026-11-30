@@ -1,7 +1,8 @@
 // Labels over every sail in sight. A hostile ship gets a flag-coloured "ENEMY SAIL" plate ("ON THE
 // HORIZON" while she is far off), a peaceful one her company's name, a beaten one "STRUCK — BOARD
 // HER". Under it: her name, class, guns and range, her hull bar, and a gold BOUNTY badge on the
-// Brethren's marked frigate. They float above the mastheads and fade with distance.
+// Brethren's marked frigate. They float above the mastheads, fade with distance and dim when an
+// island stands between the lens and the ship.
 import { dist } from '../core/mathUtil.js';
 import { FACTIONS } from '../ships/shipClasses.js';
 import { isBountyShip } from '../game/bounty.js';
@@ -39,13 +40,20 @@ export function createShipLabels(el) {
           tag.innerHTML = html;
           tag.dataset.html = html;
         }
-        tag.className = `tag ${ship.faction}${ship.struck ? ' struck' : ''}${ship.hostile && !ship.struck ? ' enemy' : ''}`;
+        // Behind an island the tag is not painted over the hill at full strength: it shrinks and
+        // dims until she comes out from behind the land (masthead and hull both hidden).
+        const masked = view.occluded(ship.x, ship.klass.length * 1.1, ship.z) && view.occluded(ship.x, 3, ship.z);
+        tag.className = `tag ${ship.faction}${ship.struck ? ' struck' : ''}${ship.hostile && !ship.struck ? ' enemy' : ''}${masked ? ' masked' : ''}`;
         // Keep the plate between the side panels (the pin may lean a little off the masthead).
         const half = tag.offsetWidth / 2;
-        tag.style.left = `${Math.max(326 + half, Math.min(window.innerWidth - 284 - half, pos.x)).toFixed(1)}px`;
+        const compact = el.closest('#hud')?.classList.contains('compact');
+        const sideL = compact ? 236 : 326;
+        const sideR = compact ? 200 : 284;
+        tag.style.left = `${Math.max(sideL + half, Math.min(window.innerWidth - sideR - half, pos.x)).toFixed(1)}px`;
         // Never under the banners across the top of the screen.
-        tag.style.top = `${Math.max(212, pos.y).toFixed(1)}px`;
-        tag.style.opacity = d > 900 ? String(Math.max(0.5, 1 - (d - 900) / 600)) : '1';
+        tag.style.top = `${Math.max(compact ? 150 : 212, pos.y).toFixed(1)}px`;
+        const fade = d > 900 ? Math.max(0.5, 1 - (d - 900) / 600) : 1;
+        tag.style.opacity = String(masked ? fade * 0.4 : fade);
       }
       for (const [id, tag] of tags) {
         if (!live.has(id)) {

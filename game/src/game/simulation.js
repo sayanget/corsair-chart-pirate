@@ -17,13 +17,27 @@ import { bosunMendRate } from '../economy/officers.js';
 
 export const SIGHTING_RANGE = 950;
 
-/** Keep a ship off the rocks and inside the chart; grinding ashore costs hull. */
+/** Keep a ship off the rocks and inside the chart; grinding ashore costs hull. The whole hull is
+ * tested, not just her middle: bow, midships and stern points (each padded by her half-beam)
+ * against every coast near her, and she is shoved out by the deepest of them. */
 function collideWithLand(world, ship, dt) {
+  const halfL = ship.klass.length * 0.5;
+  const fx = Math.sin(ship.heading);
+  const fz = -Math.cos(ship.heading);
+  const pad = ship.klass.beam * 0.6;
   for (const isle of world.isles) {
-    const p = coastPenetration(isle, ship.x, ship.z, ship.klass.beam * 0.6);
-    if (p.depth > 0) {
+    const reach = isle.r * 1.5 + halfL + pad;
+    if ((ship.x - isle.x) ** 2 + (ship.z - isle.z) ** 2 > reach * reach) continue;
+    let p = null;
+    for (const k of [0.92, 0.45, 0, -0.45, -0.92]) {
+      const q = coastPenetration(isle, ship.x + fx * halfL * k, ship.z + fz * halfL * k, k === 0 ? pad : pad * (1 - Math.abs(k) * 0.45));
+      if (q.depth > 0 && (!p || q.depth > p.depth)) p = q;
+    }
+    if (p) {
       ship.x += p.nx * p.depth;
       ship.z += p.nz * p.depth;
+      // Driving into the coast: the bow digs in and the way comes off her fast.
+      const into = -(fx * p.nx + fz * p.nz);
       if (ship.speed > 6) {
         ship.hull = Math.max(0, ship.hull - ship.speed * 0.5 * dt);
         if (ship === world.player && world.time - (world.lastGround ?? -9) > 3) {
@@ -33,7 +47,7 @@ function collideWithLand(world, ship, dt) {
         }
         checkCondition(world, ship);
       }
-      ship.speed *= 1 - Math.min(1, 2.5 * dt);
+      ship.speed *= 1 - Math.min(1, (2.5 + Math.max(0, into) * 4) * dt);
     }
   }
   const lim = SEA_HALF - 40;

@@ -31,7 +31,9 @@ export function createDamageNumbers(el, world) {
           continue;
         }
         const s = f.ship;
-        const pos = view.project(s.x, s.klass.length * 0.75 + age * 5, s.z);
+        // Beside the ship, not over her: above the masthead and off to one side, rising as it fades.
+        const top = view.project(s.x, s.klass.length * 1.15 + age * 4, s.z);
+        const pos = top && { x: top.x + (s === world.player ? -1 : 1) * Math.min(120, 2400 / Math.max(20, Math.hypot(s.x - view.camera.position.x, s.z - view.camera.position.z))), y: top.y };
         if (!pos) {
           f.el.style.display = 'none';
           continue;
@@ -39,8 +41,8 @@ export function createDamageNumbers(el, world) {
         if (!f.html) {
           const parts = [];
           if (f.hull >= 0.5) parts.push(`<b class="h">−${Math.round(f.hull)} HULL</b>`);
-          if (f.crew >= 1) parts.push(`<b class="c">−${Math.round(f.crew)} CREW</b>`);
-          if (f.sails >= 0.5) parts.push(`<b class="s">−${Math.round(f.sails)} SAILS</b>`);
+          if (f.crew >= 2) parts.push(`<b class="c">−${Math.round(f.crew)} CREW</b>`);
+          if (f.sails >= 2 && f.hull < 0.5) parts.push(`<b class="s">−${Math.round(f.sails)} SAILS</b>`);
           f.html = parts.join('');
           f.el.innerHTML = f.html;
         }
@@ -48,7 +50,7 @@ export function createDamageNumbers(el, world) {
         f.el.style.left = `${pos.x.toFixed(1)}px`;
         f.el.style.top = `${pos.y.toFixed(1)}px`;
         f.el.style.opacity = String(Math.min(1, (LIFE - age) / 0.6));
-        f.el.style.transform = `translate(-50%, -100%) scale(${(1 + Math.max(0, 0.25 - age) * 1.6).toFixed(3)})`;
+        f.el.style.transform = `translate(-50%, -100%) scale(${(1 + Math.max(0, 0.2 - age)).toFixed(3)})`;
       }
     },
   };

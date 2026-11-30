@@ -257,6 +257,7 @@ export function createIslands(scene, isles, seed) {
     if (isle.volcano) vents.push(new THREE.Vector3(isle.x, ventY + 2, isle.z));
     const mesh = new THREE.Mesh(merged(parts.map((p) => (p.attributes.color ? p : painted(p, 0xffffff)))), mat);
     mesh.position.set(isle.x, 0, isle.z);
+    mesh.layers.enable(1); // the see-through pass redraws the land depth-only
     scene.add(mesh);
   }
   // Lamps: warm glowing spheres the eye picks out against the sky.

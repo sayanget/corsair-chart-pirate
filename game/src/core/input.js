@@ -6,7 +6,7 @@ const ACTION_KEYS = {
   KeyS: 'sailDown', ArrowDown: 'sailDown',
   KeyQ: 'firePort', KeyE: 'fireStarboard',
   Digit1: 'shotRound', Digit2: 'shotChain', Digit3: 'shotGrape',
-  KeyF: 'interact', KeyM: 'chart', Tab: 'chart',
+  KeyF: 'interact', KeyM: 'chart', Tab: 'hud',
   KeyP: 'pause', Escape: 'pause', KeyH: 'help',
   Enter: 'confirm', Space: 'confirm', KeyR: 'restart', KeyC: 'camera',
 };

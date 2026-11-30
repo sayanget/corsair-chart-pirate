@@ -1,6 +1,7 @@
 // Words on the water for the cannon arc of the battery being aimed: a plate at the fan's far edge
 // ("STARBOARD CANNON ARC", range, guns, shot and READY or the reload countdown) and range marks at
-// the dashed rings along its leading edge, so the arc reads as a gunnery chart, not a glow.
+// the dashed rings along its leading edge, so the arc reads as a gunnery chart, not a glow. The
+// plate warns when land masks the arc and dims when a hill hides the fan from view.
 import { reloadSeconds } from '../combat/broadside.js';
 import { SHOT_TYPES } from '../ships/shipClasses.js';
 
@@ -28,6 +29,9 @@ export function createArcLabels(el) {
       const p = world.player;
       const a = aim.arcs[aim.side];
       const W = window.innerWidth;
+      const compact = el.closest('#hud')?.classList.contains('compact');
+      const L = compact ? 236 : 320;
+      const Rm = compact ? 200 : 300;
       const H = window.innerHeight;
       const along = (b, r) => view.project(a.x + Math.sin(b) * r, 1, a.z - Math.cos(b) * r);
       // The plate hangs under the far corner nearest the camera, clear of the fan's middle where
@@ -40,15 +44,19 @@ export function createArcLabels(el) {
         const left = p.reload[aim.side];
         const html = `<b>${aim.side === 'port' ? '◀ PORT' : 'STARBOARD ▶'} CANNON ARC</b>`
           + `<span>range ${Math.round(a.far)} yd · ${p.guns} guns · ${SHOT_TYPES[p.shot].label}</span>`
+          + ((a.blocked ?? 0) > 0.2 ? '<span class="land">land in the line of fire</span>' : '')
           + `<span class="${ready ? 'rdy' : 'rel'}">${ready ? `READY — fire ${aim.side === 'port' ? 'Q' : 'E'}` : `reloading ${left.toFixed(1)} of ${reloadSeconds(p).toFixed(1)} s`}</span>`;
         if (html !== last) {
           plate.innerHTML = html;
           last = html;
         }
-        plate.className = `arc-tag${ready ? ' ready' : ''}`;
+        // Masked: land fills most of the arc, or a hill hides the fan from the lens.
+        const mid = along(a.bearing, (a.near + a.far) / 2);
+        const masked = (a.blocked ?? 0) > 0.5 || (mid && view.occluded(a.x + Math.sin(a.bearing) * (a.near + a.far) / 2, 1, a.z - Math.cos(a.bearing) * (a.near + a.far) / 2));
+        plate.className = `arc-tag${ready ? ' ready' : ''}${masked ? ' masked' : ''}`;
         plate.style.display = 'block';
         // Keep the plate clear of the side panels.
-        plate.style.left = `${Math.max(470, Math.min(W - 330, corner.pos.x)).toFixed(1)}px`;
+        plate.style.left = `${Math.max(L + 150, Math.min(W - Rm - 30, corner.pos.x)).toFixed(1)}px`;
         plate.style.top = `${corner.pos.y.toFixed(1)}px`;
       }
       // Range marks on the plate's edge, short of it (any that would sit under the plate hide).
@@ -58,7 +66,7 @@ export function createArcLabels(el) {
         const r = a.near + (a.far - a.near) * k;
         const pos = along(a.bearing + sign * a.half * 1.1, r);
         const t = ticks[i];
-        if (!pos || pos.x < 320 || pos.x > W - 300 || pos.y < 40 || pos.y > H - 40) {
+        if (!pos || pos.x < L || pos.x > W - Rm || pos.y < 40 || pos.y > H - 40) {
           t.style.display = 'none';
           return;
         }

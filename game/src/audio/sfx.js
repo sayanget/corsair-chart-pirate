@@ -69,6 +69,30 @@ export function createSfx(engine) {
         n.stop(t + i * 0.04 + 0.3);
       }
     },
+    /** A ball burying itself in a hillside: a dull low knock and a short rattle of falling stones. */
+    thud(vol = 0.5) {
+      if (!engine.ctx) return;
+      const ctx = engine.ctx;
+      const t = now();
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(72, t);
+      o.frequency.exponentialRampToValueAtTime(30, t + 0.25);
+      const og = ctx.createGain();
+      env(og, t, 0.004, vol, 0.32);
+      o.connect(og).connect(engine.buses.sfx);
+      o.start(t);
+      o.stop(t + 0.45);
+      const n = engine.noiseSource();
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 650;
+      const ng = ctx.createGain();
+      env(ng, t + 0.03, 0.01, vol * 0.5, 0.5);
+      n.connect(lp).connect(ng).connect(engine.buses.sfx);
+      n.start(t + 0.03, Math.random());
+      n.stop(t + 0.7);
+    },
     bell() {
       if (!engine.ctx) return;
       const ctx = engine.ctx;
