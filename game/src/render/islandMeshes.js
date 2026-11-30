@@ -10,6 +10,7 @@ import { flatMaterial, merged, painted, placed } from './geometryKit.js';
 
 const RINGS = 9;
 const SEGS = 40;
+const SKIRT_DEPTH = -40;
 
 function landColor(h, height, slope, isle) {
   if (h < 2.6) return PALETTE.sand;
@@ -19,7 +20,9 @@ function landColor(h, height, slope, isle) {
   return PALETTE.grass;
 }
 
-/** The land itself: concentric rings of faceted terrain under the coast's lumpy outline. */
+/** The land itself: concentric rings of faceted terrain under the coast's lumpy outline, closed
+ * underneath by a skirt that drops well below the waterline and a flat base cap, so the hill is a
+ * solid, watertight body seen from any side. All triangles wind counter-clockwise from outside. */
 function buildLand(isle, rng) {
   const verts = [];
   const heightAt = (t, a) => {
@@ -29,6 +32,9 @@ function buildLand(isle, rng) {
     if (isle.volcano && t < 0.16) h -= (0.16 - t) * isle.height * 1.6;
     return Math.max(0.6, h + (t > 0.82 ? 0 : 2.5));
   };
+  // The summit is one shared apex (not a fan of points at different heights), so the top closes.
+  let peak = 0;
+  for (let s = 0; s < SEGS; s += 1) peak += heightAt(0, (s / SEGS) * Math.PI * 2) / SEGS;
   const ring = [];
   for (let r = 0; r <= RINGS + 1; r += 1) {
     const t = r <= RINGS ? (r / RINGS) ** 0.8 : 1.25;
@@ -38,18 +44,26 @@ function buildLand(isle, rng) {
       const cr = coastRadius(isle, a) * (r === 0 ? 0 : t);
       const jitter = r > 0 && r <= RINGS ? rng.range(-0.04, 0.04) * isle.r : 0;
       const rad = cr + jitter;
-      row.push(new THREE.Vector3(Math.sin(a) * rad, heightAt(t, a) + (r > 1 && r < RINGS - 1 ? rng.range(-2, 2) : 0), -Math.cos(a) * rad));
+      const y = r === 0 ? peak : heightAt(t, a);
+      row.push(new THREE.Vector3(Math.sin(a) * rad, y + (r > 1 && r < RINGS - 1 ? rng.range(-2, 2) : 0), -Math.cos(a) * rad));
     }
     ring.push(row);
   }
+  // Skirt: straight down from the drowned outer ring to a base far under the swell.
+  const outer = ring[RINGS + 1];
+  const base = outer.map((v) => new THREE.Vector3(v.x, SKIRT_DEPTH, v.z));
   const colors = [];
-  const tri = (a, b, c) => {
+  const tri = (a, b, c, fixed) => {
     verts.push(a, b, c);
-    const h = (a.y + b.y + c.y) / 3;
-    const span = Math.max(1, Math.hypot(a.x - c.x, a.z - c.z));
-    const slope = (Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y)) / span;
-    const col = new THREE.Color(landColor(h, isle.height, slope, isle));
-    col.offsetHSL(0, 0, rng.range(-0.03, 0.03));
+    let col;
+    if (fixed !== undefined) col = new THREE.Color(fixed);
+    else {
+      const h = (a.y + b.y + c.y) / 3;
+      const span = Math.max(1, Math.hypot(a.x - c.x, a.z - c.z));
+      const slope = (Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y)) / span;
+      col = new THREE.Color(landColor(h, isle.height, slope, isle));
+      col.offsetHSL(0, 0, rng.range(-0.03, 0.03));
+    }
     colors.push(col, col, col);
   };
   for (let r = 0; r <= RINGS; r += 1) {
@@ -59,16 +73,60 @@ function buildLand(isle, rng) {
       const b = ring[r][s2];
       const c = ring[r + 1][s];
       const d = ring[r + 1][s2];
-      if (r > 0) tri(a, c, b);
-      tri(b, c, d);
+      // Bearings run clockwise seen from above (north -> east), so (a, b, c) faces up.
+      if (r > 0) tri(a, b, c);
+      tri(b, d, c);
     }
+  }
+  const centre = new THREE.Vector3(0, SKIRT_DEPTH, 0);
+  for (let s = 0; s < SEGS; s += 1) {
+    const s2 = (s + 1) % SEGS;
+    tri(outer[s], outer[s2], base[s], 0x6a5d4c);
+    tri(outer[s2], base[s2], base[s], 0x6a5d4c);
+    tri(base[s], base[s2], centre, 0x4a4036);
   }
   const g = new THREE.BufferGeometry();
   g.setFromPoints(verts);
   const col = new Float32Array(colors.length * 3);
   colors.forEach((c, i) => c.toArray(col, i * 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
   return { g, heightAt };
+}
+
+/** Ground sampler: casts straight down onto the very land geometry that is rendered (props share
+ * its local frame, so no transform can drift between the two). Returns the surface height. */
+function groundSampler(land) {
+  const probe = new THREE.Mesh(land, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  probe.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster();
+  const from = new THREE.Vector3();
+  const down = new THREE.Vector3(0, -1, 0);
+  const at = (x, z) => {
+    from.set(x, 1000, z);
+    ray.set(from, down);
+    const hit = ray.intersectObject(probe, false)[0];
+    return hit ? hit.point.y : SKIRT_DEPTH;
+  };
+  /** Lowest surface point under a footprint: centre plus a ring of samples at the given radius. */
+  at.lowest = (x, z, radius, n = 8, rot = 0) => {
+    let low = at(x, z);
+    for (let i = 0; i < n; i += 1) {
+      const a = rot + (i / n) * Math.PI * 2;
+      low = Math.min(low, at(x + Math.cos(a) * radius, z + Math.sin(a) * radius));
+    }
+    return low;
+  };
+  /** Highest point, to judge how steep a footprint is. */
+  at.highest = (x, z, radius, n = 8) => {
+    let high = at(x, z);
+    for (let i = 0; i < n; i += 1) {
+      const a = (i / n) * Math.PI * 2;
+      high = Math.max(high, at(x + Math.cos(a) * radius, z + Math.sin(a) * radius));
+    }
+    return high;
+  };
+  return at;
 }
 
 /** A palm: a leaning, segmented trunk and a crown of drooping fronds. */
@@ -99,20 +157,25 @@ function palm(x, y, z, rng) {
   return parts;
 }
 
-function house(x, y, z, rot, rng) {
+/** A cottage whose walls start on the lowest ground under its footprint (sunk a little). */
+function house(x, z, rot, rng, ground) {
   const w = rng.range(6, 9);
   const d = rng.range(6, 8);
   const h = rng.range(5, 8);
-  const wall = painted(new THREE.BoxGeometry(w, h, d), rng.pick([0xf1e4c8, 0xe8d3a8, 0xd9c7a6, 0xf5ead2]));
-  placed(wall, 0, h / 2, 0);
+  const y = ground.lowest(x, z, Math.hypot(w, d) / 2, 8, rot) - 0.8;
+  // Extra wall height below the floor line fills the gap on a slope; it is buried uphill.
+  const wall = painted(new THREE.BoxGeometry(w, h + 0.8, d), rng.pick([0xf1e4c8, 0xe8d3a8, 0xd9c7a6, 0xf5ead2]));
+  placed(wall, 0, (h + 0.8) / 2, 0);
   const roof = painted(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 4.5, 4), rng.pick([PALETTE.roof, 0x9c3a26, 0xc35a32]));
-  placed(roof, 0, h + 2.2, 0, 0, Math.PI / 4, 0);
+  placed(roof, 0, h + 0.8 + 2.2, 0, 0, Math.PI / 4, 0);
   for (const g of [wall, roof]) placed(g, x, y, z, 0, rot, 0);
   return [wall, roof];
 }
 
 function lighthouse(x, y, z) {
   const parts = [];
+  // A stone footing reaching down into the hill, then five striped courses.
+  parts.push(placed(painted(new THREE.CylinderGeometry(4.2, 4.6, 6, 8), 0x8a8073), x, y - 2, z));
   for (let i = 0; i < 5; i += 1) {
     const g = painted(new THREE.CylinderGeometry(3.2 - i * 0.35, 3.5 - i * 0.35, 6, 8), i % 2 ? 0xb83a2a : 0xf4efe4);
     parts.push(placed(g, x, y + 3 + i * 6, z));
@@ -126,53 +189,72 @@ function lighthouse(x, y, z) {
 export function createIslands(scene, isles, seed) {
   const lamps = [];
   const vents = [];
-  const mat = flatMaterial();
+  // Closed, outward-wound geometry; DoubleSide is only a safety net for thin props.
+  const mat = flatMaterial({ side: THREE.DoubleSide });
   for (const isle of isles) {
     const rng = createRandom(isle.seed ^ seed);
-    const { g: land, heightAt } = buildLand(isle, rng);
+    const { g: land } = buildLand(isle, rng);
     const parts = [land];
-    const ground = (bearing, t) => heightAt(t, bearing);
+    // Every prop is grounded on the rendered land itself, in the island mesh's own local frame.
+    const ground = groundSampler(land);
+    const polar = (a, rad) => [Math.sin(a) * rad, -Math.cos(a) * rad];
     // Palms ring the beach; boulders scatter the slopes.
     const palms = Math.round(isle.r / 9);
     for (let i = 0; i < palms; i += 1) {
       const a = rng() * Math.PI * 2;
       const t = rng.range(0.62, 0.86);
-      const cr = coastRadius(isle, a) * t;
-      parts.push(...palm(Math.sin(a) * cr, ground(a, t) - 0.5, -Math.cos(a) * cr, rng));
+      const [x, z] = polar(a, coastRadius(isle, a) * t);
+      parts.push(...palm(x, ground.lowest(x, z, 1) - 0.6, z, rng));
     }
     for (let i = 0; i < 8; i += 1) {
       const a = rng() * Math.PI * 2;
       const t = rng.range(0.9, 1.05);
-      const cr = coastRadius(isle, a) * t;
-      const rock = painted(new THREE.DodecahedronGeometry(rng.range(2.5, 6), 0), 0x7d7266);
-      parts.push(placed(rock, Math.sin(a) * cr, 0.5, -Math.cos(a) * cr, rng(), rng(), rng()));
+      const [x, z] = polar(a, coastRadius(isle, a) * t);
+      const size = rng.range(2.5, 6);
+      const rock = painted(new THREE.DodecahedronGeometry(size, 0), 0x7d7266);
+      parts.push(placed(rock, x, ground.lowest(x, z, size * 0.6, 6) + size * 0.25, z, rng(), rng(), rng()));
     }
     if (isle.port) {
       const a = isle.port.angle;
       const cr = coastRadius(isle, a);
-      // The quay: a plank pier out to the anchorage.
-      const pier = painted(new THREE.BoxGeometry(7, 1.4, 70), 0x6e4e30);
-      parts.push(placed(pier, Math.sin(a) * (cr + 22), 1.6, -Math.cos(a) * (cr + 22), 0, -a, 0));
-      for (let k = 0; k < 6; k += 1) {
-        const post = painted(new THREE.CylinderGeometry(0.6, 0.6, 7, 5), 0x4a3320);
-        const rr = cr - 8 + k * 12;
-        parts.push(placed(post, Math.sin(a) * rr + Math.cos(a) * 4, -1.5, -Math.cos(a) * rr + Math.sin(a) * 4));
+      // The quay: a plank pier from the beach out to the anchorage, its deck just above the water.
+      let shore = cr * 0.6;
+      while (shore < cr * 1.2 && ground(...polar(a, shore)) > 1.2) shore += 1;
+      const start = shore - 8;
+      const end = cr + 57;
+      const len = end - start;
+      const pier = painted(new THREE.BoxGeometry(7, 1.4, len), 0x6e4e30);
+      const [px, pz] = polar(a, start + len / 2);
+      parts.push(placed(pier, px, 1.5, pz, 0, -a, 0));
+      // Pilings: from the sea floor up to the deck's underside.
+      for (let rr = shore - 4; rr <= end; rr += 12) {
+        for (const side of [-1, 1]) {
+          const post = painted(new THREE.CylinderGeometry(0.6, 0.6, 10, 5), 0x4a3320);
+          const [x, z] = polar(a, rr);
+          parts.push(placed(post, x + Math.cos(a) * 3 * side, -4.2, z + Math.sin(a) * 3 * side));
+        }
       }
       for (let k = 0; k < 9; k += 1) {
-        const ha = a + rng.range(-0.55, 0.55);
-        const t = rng.range(0.6, 0.82);
-        const hr = coastRadius(isle, ha) * t;
-        parts.push(...house(Math.sin(ha) * hr, ground(ha, t) - 0.8, -Math.cos(ha) * hr, rng() * 3, rng));
+        // Houses look for a level spot; on a hill they settle on the flattest one tried.
+        let best = null;
+        for (let tries = 0; tries < 6; tries += 1) {
+          const ha = a + rng.range(-0.55, 0.55);
+          const [x, z] = polar(ha, coastRadius(isle, ha) * rng.range(0.6, 0.82));
+          const rise = ground.highest(x, z, 5) - ground.lowest(x, z, 5);
+          if (!best || rise < best.rise) best = { x, z, rise };
+          if (rise < 3) break;
+        }
+        parts.push(...house(best.x, best.z, rng() * 3, rng, ground));
       }
       const la = a + 0.75;
-      const lr = coastRadius(isle, la) * 0.84;
-      const lx = Math.sin(la) * lr;
-      const lz = -Math.cos(la) * lr;
-      const ly = ground(la, 0.84) - 0.5;
+      const [lx, lz] = polar(la, coastRadius(isle, la) * 0.84);
+      const ly = ground.lowest(lx, lz, 3.6) - 0.6;
       parts.push(...lighthouse(lx, ly, lz));
       lamps.push(new THREE.Vector3(isle.x + lx, ly + 32.5, isle.z + lz));
     }
-    if (isle.volcano) vents.push(new THREE.Vector3(isle.x, isle.height * 0.86, isle.z));
+    // A lava pool sitting in the crater floor.
+    const ventY = isle.volcano ? ground.lowest(0, 0, 12) : 0;
+    if (isle.volcano) vents.push(new THREE.Vector3(isle.x, ventY + 2, isle.z));
     const mesh = new THREE.Mesh(merged(parts.map((p) => (p.attributes.color ? p : painted(p, 0xffffff)))), mat);
     mesh.position.set(isle.x, 0, isle.z);
     scene.add(mesh);
@@ -187,7 +269,7 @@ export function createIslands(scene, isles, seed) {
   for (const v of vents) {
     const glow = new THREE.Mesh(new THREE.CylinderGeometry(9, 14, 3, 10), new THREE.MeshBasicMaterial({ color: 0xff7a2a }));
     glow.position.copy(v);
-    glow.position.y -= 3;
+    glow.position.y -= 2.2;
     scene.add(glow);
   }
   return { lamps, vents };
