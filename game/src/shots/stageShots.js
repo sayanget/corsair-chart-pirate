@@ -100,7 +100,8 @@ function broadsideScene(ctx) {
   frigate.speed = 14;
   frigate.hostile = true;
   frigate.seen = true;
-  frigate.hull = frigate.hullMax * 0.78;
+  frigate.hull = frigate.hullMax * 0.62;
+  frigate.fire = 0.45; // an earlier broadside left her smouldering
   const so = dirOf(h + 2.0, 650);
   const sloop = spawnShip(world, 'pirate', p.x + so.x, p.z + so.z, wrapAngle(h + 2.6), world.rng);
   sloop.hostile = true;
@@ -109,8 +110,8 @@ function broadsideScene(ctx) {
   spawnShip(world, 'merchant', p.x + mo.x, p.z + mo.z, wrapAngle(h - 1.2), world.rng).seen = true;
   step(world, 2.0);
   // The frigate opens first; her shot falls short between the ships in white columns.
-  fireBroadside(world, frigate, 'port', p.x + (frigate.x - p.x) * 0.42, p.z + (frigate.z - p.z) * 0.42, world.rng);
-  step(world, 0.25);
+  fireBroadside(world, frigate, 'starboard', p.x + (frigate.x - p.x) * 0.42, p.z + (frigate.z - p.z) * 0.42, world.rng);
+  step(world, 0.7);
   fireBroadside(world, p, 'starboard', frigate.x, frigate.z, world.rng);
   step(world, 0.5);
   logLine(world, `Sail ho! ${frigate.name} (Navy Frigate)`, 'bad');

@@ -151,8 +151,8 @@ export function createEffects(scene, rng) {
       }
     },
     fire(x, y, z, k) {
-      glow.spawn({ x: x + R(-2, 2), y, z: z + R(-2, 2), vx: R(-1, 1), vy: R(6, 12), vz: R(-1, 1), life: R(0.4, 0.8), size0: 8 * k + 4, size1: 2, alpha: 0.9, color: [1, 0.48 + R(0, 0.2), 0.15], windK: 0.3, drag: 1 });
-      if (rng() < 0.5) smoke.spawn({ x, y: y + 4, z, vx: 0, vy: R(5, 9), vz: 0, life: R(3, 5), size0: 8, size1: 30, alpha: 0.55, color: [0.16, 0.14, 0.13], windK: 0.6, drag: 0.6 });
+      glow.spawn({ x: x + R(-2, 2), y, z: z + R(-2, 2), vx: R(-1, 1), vy: R(6, 12), vz: R(-1, 1), life: R(0.5, 0.9), size0: 14 * k + 6, size1: 3, alpha: 0.95, color: [1, 0.48 + R(0, 0.2), 0.15], windK: 0.3, drag: 1 });
+      if (rng() < 0.6) smoke.spawn({ x, y: y + 4, z, vx: 0, vy: R(6, 10), vz: 0, life: R(4, 6), size0: 10, size1: 42, alpha: 0.6, color: [0.16, 0.14, 0.13], windK: 0.6, drag: 0.6 });
     },
     plume(x, y, z) {
       smoke.spawn({ x: x + R(-5, 5), y, z: z + R(-5, 5), vx: R(-2, 2), vy: R(6, 10), vz: R(-2, 2), life: R(14, 20), size0: 30, size1: 140, alpha: 0.5, color: [0.45, 0.4, 0.38], windK: 0.25, drag: 0.2 });

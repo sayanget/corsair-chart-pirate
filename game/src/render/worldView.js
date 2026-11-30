@@ -92,7 +92,7 @@ export function createWorldView(canvas, world) {
       fx.wake(ship.x - f.x * half, ship.z - f.z * half, f.x, f.z, ship.klass.beam);
       if (vr() < ship.speed / 40) fx.bowSpray(ship.x + f.x * half, ship.z + f.z * half, Math.cos(ship.heading), Math.sin(ship.heading), ship.speed);
     }
-    if (ship.fire > 0.05 || ship.sinking > 0) fx.fire(ship.x, 5 - ship.sinking * 0.5, ship.z, Math.max(ship.fire, ship.sinking > 0 ? 0.6 : 0));
+    if (ship.fire > 0.05 || ship.sinking > 0) fx.fire(ship.x, 7 - ship.sinking * 0.5, ship.z, Math.max(ship.fire, ship.sinking > 0 ? 0.6 : 0));
   }
 
   return {

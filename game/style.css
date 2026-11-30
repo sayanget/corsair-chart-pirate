@@ -110,7 +110,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; fon
 .tag { position: absolute; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; }
 .tag .ho { font-family: var(--title); font-size: 22px; color: #fff; padding: 0 9px; border-radius: 4px; display: inline-block; text-shadow: 0 1px 2px #000; }
 .tag .nm { font-family: var(--title); font-size: 18px; color: #fff6e0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
-.tag .cl { font-size: 13px; color: #f3e6c8; text-shadow: 0 1px 2px #000; }
+.tag .cl { font-size: 13px; color: #fff3dc; text-shadow: 0 1px 2px #000; background: rgba(20, 12, 6, 0.55); border-radius: 3px; padding: 0 6px; display: inline-block; margin-top: 1px; }
 .tag .hp { width: 92px; height: 6px; margin: 2px auto 0; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 240, 210, 0.7); }
 .tag .hp i { display: block; height: 100%; background: #e8573c; }
 .tag .pin { width: 2px; height: 16px; background: rgba(255, 245, 220, 0.8); margin: 1px auto 0; }
