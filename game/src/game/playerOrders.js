@@ -4,7 +4,7 @@
 import { DOCK_RANGE, DOCK_SPEED } from '../core/config.js';
 import { dist } from '../core/mathUtil.js';
 import { fireBroadside } from '../combat/broadside.js';
-import { boardableTarget, resolveBoarding } from '../combat/boarding.js';
+import { boardableTarget, boardingOdds, resolveBoarding } from '../combat/boarding.js';
 import { canDiveHoard, diveHoard } from './objectives.js';
 import { logLine } from './gameState.js';
 
@@ -28,7 +28,15 @@ export function contextOrder(world) {
   const p = world.player;
   if (p.sinking > 0) return null;
   const prize = boardableTarget(world, p);
-  if (prize) return { kind: 'board', label: `F — Board the ${prize.name}`, target: prize };
+  if (prize) {
+    const odds = boardingOdds(p, prize);
+    return {
+      kind: 'board',
+      label: `F — Board the ${prize.name} · ${odds.ours} boarders vs ${odds.theirs} · ${Math.round(odds.chance * 100)}% to carry her`,
+      target: prize,
+      odds,
+    };
+  }
   if (canDiveHoard(world)) return { kind: 'hoard', label: 'F — Send divers for the Drowned Hoard' };
   const port = nearestPort(world);
   if (port.d < DOCK_RANGE) {

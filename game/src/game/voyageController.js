@@ -42,7 +42,9 @@ export function runVoyage({ world, view, hud, sound, startAtSea }) {
   function setMode(m) {
     mode = m;
     screens.title(m === 'title');
-    hud.show(m === 'sea' || m === 'paused' || m === 'help' || m === 'over' || m === 'chart');
+    hud.show(m === 'sea' || m === 'paused' || m === 'help' || m === 'over' || m === 'chart' || m === 'port');
+    hud.portMode(m === 'port');
+    world.dockedAt = m === 'port' ? world.dockedAt : null;
     screens.chart(m === 'chart');
     if (m === 'sea' || m === 'title' || m === 'port' || m === 'chart') screens.hide();
     if (m === 'paused') screens.pause();
@@ -129,6 +131,7 @@ export function runVoyage({ world, view, hud, sound, startAtSea }) {
           driftMarket(world.markets.get(out.dock.id), world.rng);
           logLine(world, `Paid the crew ${paid} doubloons in wages`, 'info');
           world.events.emit('docked', { isle: out.dock });
+          world.dockedAt = out.dock;
           port.open(out.dock);
           setMode('port');
         }
@@ -164,8 +167,9 @@ export function runVoyage({ world, view, hud, sound, startAtSea }) {
     } else {
       view.rig.update(dt, p, cam, mode === 'sea' ? combatFocus() : null);
     }
+    let sol = null;
     if (mode === 'sea') {
-      const sol = aimSolution(world, p, aimPoint(), preferredSide);
+      sol = aimSolution(world, p, aimPoint(), preferredSide);
       view.arcs.update(world.time, sol.arcs, p.reload[sol.side] <= 0 ? sol.trajectories : null);
       const out = voyageOutcome(world);
       if (out.state !== 'play' && !endShown) {
@@ -176,7 +180,7 @@ export function runVoyage({ world, view, hud, sound, startAtSea }) {
     } else {
       view.arcs.update(world.time, {}, null);
     }
-    if (mode !== 'title' && mode !== 'port') hud.draw(view, dt);
+    if (mode !== 'title') hud.draw(view, dt, sol);
     view.render(world.time);
     sound.update();
   }

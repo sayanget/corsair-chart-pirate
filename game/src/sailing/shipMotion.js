@@ -8,17 +8,18 @@ import { windStrength } from './wind.js';
 import { swellAt } from './swell.js';
 import { loadSpeedFactor } from '../economy/cargoHold.js';
 import { crewSailFactor } from '../economy/crewRoster.js';
+import { bosunHelmFactor, effectivePointing, navigatorSpeedFactor } from '../economy/officers.js';
 
 const SAIL_FRACTION = [0, 0.58, 1];
 
 /** The speed (world units/s) the ship would settle at right now. */
 export function targetSpeed(ship, wind) {
   const k = ship.klass;
-  const eff = sailEfficiency(angleOffWind(ship.heading, wind), k.pointing);
+  const eff = sailEfficiency(angleOffWind(ship.heading, wind), effectivePointing(ship));
   const windK = clamp(windStrength(wind) / 16, 0.45, 1.35);
   const rig = 0.35 + 0.65 * (ship.sails / ship.sailsMax);
   const setK = SAIL_FRACTION[ship.sail];
-  return k.speed * eff * windK * rig * setK * loadSpeedFactor(ship) * crewSailFactor(ship);
+  return k.speed * eff * windK * rig * setK * loadSpeedFactor(ship) * crewSailFactor(ship) * navigatorSpeedFactor(ship);
 }
 
 /** One fixed step of motion. `helm` is -1..1 (port..starboard). */
@@ -34,7 +35,7 @@ export function stepShipMotion(ship, helm, wind, dt, time) {
   // Rudder: swings to the helm quickly (0.12 s), so the bow starts to move on the same frame.
   ship.rudder = approach(ship.rudder, helm, 8, dt);
   const way = clamp(ship.speed / (k.speed * 0.5), 0, 1);
-  const turnRate = k.turn * (0.38 + 0.62 * way) * crewSailFactor(ship);
+  const turnRate = k.turn * (0.38 + 0.62 * way) * crewSailFactor(ship) * bosunHelmFactor(ship);
   ship.heading = wrapAngle(ship.heading + ship.rudder * turnRate * dt);
 
   const f = forwardOf(ship.heading);

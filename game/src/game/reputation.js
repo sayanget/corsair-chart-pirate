@@ -2,10 +2,12 @@
 // hunting); sinking a ship lets you fish a share of its purse from the wreckage; a boarded prize
 // pays in full. Raven pirates carry a bounty paid by every port.
 import { logLine } from './gameState.js';
+import { attachBounty } from './bounty.js';
 
 export const RAVEN_BOUNTY = 350;
 
 export function attachReputation(world) {
+  attachBounty(world);
   const ev = world.events;
   const pid = () => world.player.id;
   ev.on('hit', ({ ship, owner }) => {

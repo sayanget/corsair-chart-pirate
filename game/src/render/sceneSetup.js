@@ -13,8 +13,8 @@ export function createStage(canvas) {
   scene.fog = new THREE.Fog(PALETTE.fog, 1300, 5200);
   const camera = new THREE.PerspectiveCamera(52, 1, 1, 20000);
 
-  const sunDir = new THREE.Vector3(-0.55, 0.32, -0.77).normalize();
-  const sun = new THREE.DirectionalLight(0xffe2b0, 2.6);
+  const sunDir = new THREE.Vector3(-0.55, 0.2, -0.77).normalize();
+  const sun = new THREE.DirectionalLight(0xffc98a, 2.9);
   sun.position.copy(sunDir).multiplyScalar(1000);
   scene.add(sun);
   scene.add(new THREE.HemisphereLight(0xbfd8f0, 0x2c6f78, 1.25));

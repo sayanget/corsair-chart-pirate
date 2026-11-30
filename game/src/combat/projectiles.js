@@ -34,8 +34,8 @@ export function stepProjectiles(world, dt, rng) {
         const halfB = ship.klass.beam * 0.5 + 1.2;
         const taper = 1 - Math.max(0, along / halfL) ** 2 * 0.7;
         if (Math.abs(along) < halfL && Math.abs(across) < halfB * taper && b.y < 10 + ship.klass.length * 0.4) {
-          applyShotHit(world, ship, b, rng);
-          world.events.emit('hit', { ship, x: b.x, y: Math.max(2, b.y), z: b.z, shot: b.shot, owner: b.owner });
+          const dealt = applyShotHit(world, ship, b, rng);
+          world.events.emit('hit', { ship, x: b.x, y: Math.max(2, b.y), z: b.z, shot: b.shot, owner: b.owner, dealt });
           done = true;
           break;
         }

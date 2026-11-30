@@ -8,6 +8,7 @@ import { createMarket } from '../economy/market.js';
 import { createWind } from '../sailing/wind.js';
 import { createShip } from '../ships/shipFactory.js';
 import { PLAYER_SHIP_NAME } from '../ships/shipNames.js';
+import { createBounty } from './bounty.js';
 
 export function createGame(seed) {
   const rng = createRandom(seed);
@@ -40,9 +41,11 @@ export function createGame(seed) {
     infamy: 0,
     spawnTimer: 6,
     hoardTaken: false,
+    bounty: createBounty(),
     dockedAt: null,
     stats: { sunk: 0, prizes: 0, charted: 1, traded: 0 },
     log: [],
+    track: [{ x: player.x, z: player.z }], // the Magpie's course, inked on the chart
   };
   revealAround(world.fog, player.x, player.z);
   logLine(world, 'Wind from the north-west. Sail across it, never into it', 'info');

@@ -113,8 +113,8 @@ function createLayer(scene, capacity, additive, map) {
 
 export function createEffects(scene, rng) {
   const map = puffTexture();
-  const smoke = createLayer(scene, 2600, false, map);
-  const glow = createLayer(scene, 900, true, map);
+  const smoke = createLayer(scene, 3600, false, map);
+  const glow = createLayer(scene, 1400, true, map);
   const R = (a, b) => a + (b - a) * rng();
   const fx = {
     smoke,
@@ -124,12 +124,17 @@ export function createEffects(scene, rng) {
       glow.mat.uniforms.uScale.value = height * 0.42;
     },
     gunSmoke(x, y, z, dx, dz) {
-      for (let i = 0; i < 9; i += 1) {
-        const v = R(6, 34);
-        smoke.spawn({ x, y, z, vx: dx * v + R(-3, 3), vy: R(1, 5), vz: dz * v + R(-3, 3), life: R(4, 7), size0: R(7, 10), size1: R(30, 46), alpha: 0.9, color: [0.93, 0.91, 0.86], windK: 0.4, drag: 1.4 });
+      // A broadside's bank of smoke: a fast jet out of the port, then slow billows that pile up
+      // along the hull and drift downwind, with a hot flash and a ring of flame-lit puff.
+      for (let i = 0; i < 14; i += 1) {
+        const v = R(4, 40);
+        smoke.spawn({ x, y, z, vx: dx * v + R(-4, 4), vy: R(1, 7), vz: dz * v + R(-4, 4), life: R(5, 9), size0: R(9, 14), size1: R(40, 66), alpha: R(0.45, 0.7), color: [0.9 - R(0, 0.12), 0.88 - R(0, 0.12), 0.84 - R(0, 0.12)], windK: 0.35, drag: 1.3 });
       }
       for (let i = 0; i < 3; i += 1) {
-        glow.spawn({ x: x + dx * i * 1.5, y, z: z + dz * i * 1.5, vx: dx * 30, vy: 0, vz: dz * 30, life: 0.18, size0: 14 - i * 3, size1: 6, alpha: 1, color: [1, 0.72, 0.28], windK: 0, drag: 6 });
+        smoke.spawn({ x: x + dx * 4, y: y + 1, z: z + dz * 4, vx: dx * 8, vy: R(0, 2), vz: dz * 8, life: R(0.5, 0.9), size0: 10, size1: 26, alpha: 0.9, color: [1, 0.78, 0.5], windK: 0, drag: 2 });
+      }
+      for (let i = 0; i < 4; i += 1) {
+        glow.spawn({ x: x + dx * i * 2.2, y, z: z + dz * i * 2.2, vx: dx * 34, vy: 0, vz: dz * 34, life: 0.22, size0: 30 - i * 5, size1: 8, alpha: 1, color: [1, 0.74, 0.3], windK: 0, drag: 6 });
       }
     },
     splash(x, z) {
@@ -142,12 +147,15 @@ export function createEffects(scene, rng) {
       }
     },
     hit(x, y, z) {
-      for (let i = 0; i < 14; i += 1) {
-        smoke.spawn({ x, y, z, vx: R(-14, 14), vy: R(6, 22), vz: R(-14, 14), grav: 40, life: R(0.8, 1.5), size0: R(1.2, 2.2), size1: 1, alpha: 1, color: [0.42, 0.27, 0.15], windK: 0, drag: 0.3, floor: 0.2 });
+      // Splinters (dark oak flying wide), a white-hot spark burst and a puff of dust and smoke.
+      for (let i = 0; i < 22; i += 1) {
+        smoke.spawn({ x, y, z, vx: R(-18, 18), vy: R(8, 28), vz: R(-18, 18), grav: 40, life: R(0.9, 1.7), size0: R(2.2, 3.8), size1: 1.5, alpha: 1, color: [0.36, 0.22, 0.11], windK: 0, drag: 0.3, floor: 0.2 });
+      }
+      for (let i = 0; i < 8; i += 1) {
+        glow.spawn({ x, y, z, vx: R(-16, 16), vy: R(4, 16), vz: R(-16, 16), life: R(0.25, 0.5), size0: i < 2 ? 26 : 9, size1: 3, alpha: 1, color: [1, 0.66, 0.26], windK: 0, drag: 2.5 });
       }
       for (let i = 0; i < 5; i += 1) {
-        glow.spawn({ x, y, z, vx: R(-6, 6), vy: R(2, 8), vz: R(-6, 6), life: R(0.2, 0.4), size0: 12, size1: 4, alpha: 1, color: [1, 0.6, 0.2], windK: 0, drag: 3 });
-        smoke.spawn({ x, y, z, vx: R(-3, 3), vy: R(2, 6), vz: R(-3, 3), life: R(2, 3), size0: 6, size1: 18, alpha: 0.6, color: [0.35, 0.32, 0.3], windK: 0.4, drag: 1 });
+        smoke.spawn({ x, y, z, vx: R(-3, 3), vy: R(2, 6), vz: R(-3, 3), life: R(2, 3.4), size0: 8, size1: 24, alpha: 0.65, color: [0.33, 0.3, 0.28], windK: 0.4, drag: 1 });
       }
     },
     fire(x, y, z, k) {

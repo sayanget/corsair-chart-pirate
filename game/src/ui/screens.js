@@ -14,9 +14,9 @@ const HELP = `<div class="panel dialog"><h2>Captain's Notes</h2>
     <span><kbd>3</kbd> Grapeshot: clears decks</span><span><kbd>F</kbd> Dock, board a struck ship, dive</span>
     <span><kbd>M</kbd> Captain's chart</span><span><kbd>C</kbd> High tactical camera</span>
   </div>
-  <p>The wind decides everything: head to wind she stops (In Irons), she flies on a beam or broad reach. Watch the wind rose's green arc.
-  Cargo and guns weigh her down; hands load the guns faster. Beat a ship until she strikes her colours, then board her for the full prize.
-  Every new island earns a cartographer's fee, and an X far to the north marks the Drowned Hoard.</p>
+  <p>The wind decides everything: inside the red NO-GO wedge she stops, she flies on a beam or broad reach. The Wind &amp; Point of Sail card draws her speed polar; the needle shows the share of the wind's drive she gets now.
+  Cargo and guns weigh her down; hands load the guns faster and win boardings. Sign on a master gunner, bosun and navigator in port taverns for their perks.
+  Beat a ship until she strikes her colours, then board her (F shows the odds). The Brethren pay 1,500 for the VNS Resolute; every new island earns a cartographer's fee, and an X far to the north marks the Drowned Hoard.</p>
   <button data-act="close">Back to sea</button></div>`;
 
 export function createScreens(handlers) {

@@ -4,13 +4,14 @@
 import { clamp, dist, forwardOf } from '../core/mathUtil.js';
 import { arcBearing, arcRange, ARC_HALF_SPREAD, pointInArc, SIDE_SIGN } from './cannonArc.js';
 import { crewReloadFactor } from '../economy/crewRoster.js';
+import { gunnerReloadFactor } from '../economy/officers.js';
 import { GRAVITY, launchBall } from './projectiles.js';
 
 export const BASE_RELOAD = 5.5;
 const MUZZLE_SPEED = 150;
 
 export function reloadSeconds(ship) {
-  return BASE_RELOAD * crewReloadFactor(ship) * (ship.faction === 'player' ? 1 : 1.25);
+  return BASE_RELOAD * crewReloadFactor(ship) * gunnerReloadFactor(ship) * (ship.faction === 'player' ? 1 : 1.25);
 }
 
 export const isLoaded = (ship, side) => ship.reload[side] <= 0;
@@ -52,8 +53,9 @@ export function fireBroadside(world, ship, side, ax, az, rng) {
       owner: ship.id,
       shot: ship.shot,
       x, y: 3.2, z,
-      vx: Math.sin(b) * MUZZLE_SPEED + ship.vx,
-      vz: -Math.cos(b) * MUZZLE_SPEED + ship.vz,
+      // The gun captains lay for their own ship's way, so a ball lands where it was aimed.
+      vx: Math.sin(b) * MUZZLE_SPEED,
+      vz: -Math.cos(b) * MUZZLE_SPEED,
       vy: (GRAVITY * t) / 2,
       delay: i * 0.07 + rng.range(0, 0.04),
     });

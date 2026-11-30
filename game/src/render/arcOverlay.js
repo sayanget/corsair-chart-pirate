@@ -1,7 +1,7 @@
-// The cannon arc drawn on the water: a glowing fan abeam of the ship that rides the swell (its
-// vertices use the same wave function as the sea), with bright edges, range rings and a fill that
-// sweeps outward as the guns reload, gold when ready and ember-red while the crews ram home. For
-// the side being aimed, dashed ball trajectories arc from the gun ports to the aim point.
+// The cannon arc drawn on the water: a gold fan abeam of the ship that rides the swell (its
+// vertices use the same wave function as the sea), outlined in a crisp bright rule over a dark
+// keyline, with dashed range rings, edge ticks and a fill that sweeps outward as the guns reload,
+// gold when ready and ember-red while the crews ram home. For the side being aimed, dashed ball trajectories arc from the gun ports to the aim point.
 import * as THREE from '../../vendor/three.module.min.js';
 import { PALETTE } from '../core/config.js';
 import { SWELL_GLSL } from './waveShaderChunk.js';
@@ -35,29 +35,43 @@ uniform float uProgress;
 uniform float uStrength;
 uniform float uTime;
 varying vec2 vPolar;
+// Screen-space distance (in pixels) from a polar coordinate to a value, for crisp ink lines.
+float px(float v, float target) { return abs(v - target) / max(fwidth(v), 1e-5); }
+float ink(float d, float w) { return 1.0 - smoothstep(w, w + 1.2, d); }
 void main() {
   float r = vPolar.x;
   float side = abs(vPolar.y);
   bool loaded = uProgress >= 1.0;
   float filled = step(r, uProgress);
-  // Fill: gold where the guns are ready, ember-red beyond the reload sweep.
-  vec3 fillCol = loaded ? uReady : mix(uReload, uReady, filled * 0.6);
-  float fill = mix(0.24, 0.55, r) * (loaded ? 1.0 : mix(0.55, 1.0, filled));
-  // Edges always burn gold so the fan reads at a glance; a soft glow hugs them.
-  float edgeCore = smoothstep(0.9, 0.97, side) + smoothstep(0.95, 0.985, r) + smoothstep(0.05, 0.0, r) * 0.6;
-  float edgeGlow = smoothstep(0.8, 1.0, side) * 0.35 + smoothstep(0.88, 1.0, r) * 0.35;
+  // Fill: warm gold when ready, ember where the guns are still being rammed home.
+  vec3 fillCol = loaded ? uReady : mix(uReload, uReady, filled * 0.7);
+  float fill = mix(0.3, 0.5, r) * (loaded ? 1.0 : mix(0.75, 1.0, filled));
+  // The fan's outline: a bright 3 px rule on the two edges and the far rim, a dark keyline inside
+  // it so it holds against white foam and sun glitter, and a soft glow beyond.
+  float dEdge = min(px(side, 1.0), min(px(r, 1.0), px(r, 0.0)));
+  float rule = ink(dEdge, 2.2);
+  float keyline = ink(dEdge, 5.0) * (1.0 - rule);
+  float glow = smoothstep(0.86, 1.0, max(side, r)) * 0.35;
+  // Range rings, dashed and marching outward, and short tick marks across each edge.
   float rings = 0.0;
   for (int i = 1; i < 4; i++) {
     float rr = float(i) / 4.0;
-    float dash = step(0.45, fract(vPolar.y * 9.0 - uTime * 0.6));
-    rings += smoothstep(0.014, 0.0, abs(r - rr)) * dash;
+    float dash = step(0.4, fract(vPolar.y * 7.0 - uTime * 0.5));
+    rings += ink(px(r, rr), 1.0) * dash;
+    rings += ink(px(r, rr), 2.2) * step(0.86, side);
   }
-  float sweep = loaded ? 0.0 : smoothstep(0.035, 0.0, abs(r - uProgress)) * 1.5;
-  float pulse = loaded ? 0.85 + 0.15 * sin(uTime * 5.0) : 1.0;
-  vec3 col = mix(fillCol, vec3(1.0, 0.82, 0.25), clamp(edgeCore, 0.0, 1.0) * 0.85);
-  col = mix(col, uReady * 1.3, clamp(rings + sweep, 0.0, 1.0) * 0.5);
-  float a = fill * uStrength + (edgeCore * 0.95 + edgeGlow + rings * 0.55 + sweep) * uStrength * uStrength;
-  gl_FragColor = vec4(col, clamp(a * pulse, 0.0, 0.95));
+  // A faint centre line: square abeam, where the guns point.
+  float centre = ink(px(vPolar.y, 0.0), 0.6) * step(0.6, fract(r * 14.0 - uTime * 0.8)) * 0.6;
+  float sweep = loaded ? 0.0 : ink(px(r, uProgress), 2.0);
+  float pulse = loaded ? 0.88 + 0.12 * sin(uTime * 5.0) : 1.0;
+  vec3 col = fillCol;
+  col = mix(col, vec3(1.0, 0.95, 0.7), clamp(rings + centre, 0.0, 1.0) * 0.85);
+  col = mix(col, vec3(0.22, 0.1, 0.02), keyline * 0.9);
+  col = mix(col, vec3(1.0, 0.96, 0.72), rule);
+  col = mix(col, vec3(1.0, 0.55, 0.25), sweep);
+  float s2 = uStrength * uStrength;
+  float a = fill * uStrength * pulse + glow * s2 + (rule * 1.0 + keyline * 0.55 + rings * 0.8 + centre * 0.6 + sweep) * mix(uStrength, 1.0, 0.25) * (0.35 + 0.65 * uStrength);
+  gl_FragColor = vec4(col, clamp(a, 0.0, 0.97));
   #include <colorspace_fragment>
 }
 `;

@@ -22,10 +22,10 @@ export const DOCK_SPEED = 9;
 export const BOARD_RANGE = 46;
 
 export const PALETTE = {
-  skyZenith: 0x3474bd,
-  skyHorizon: 0xf4d6a0,
-  sunGlow: 0xffc870,
-  fog: 0xe9cf9e,
+  skyZenith: 0x2a4f9c,
+  skyHorizon: 0xffb070,
+  sunGlow: 0xffa850,
+  fog: 0xf2bf8a,
   seaDeep: 0x07344b,
   seaMid: 0x0e6884,
   seaShallow: 0x37c4bb,
@@ -36,5 +36,5 @@ export const PALETTE = {
   rock: 0x8c7d6a,
   roof: 0xb4442c,
   arcReady: 0xffb020,
-  arcReload: 0xff4a12,
+  arcReload: 0xff6a1a,
 };

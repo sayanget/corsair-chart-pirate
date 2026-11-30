@@ -1,5 +1,5 @@
 // What a ball does when it strikes: hull planking, rigging and crew each take a share by shot
-// type. A ship beaten low strikes her colours (she can then be boarded); one with no hull left
+// type (the damage dealt is returned for the floating numbers). A ship beaten low strikes her colours (she can then be boarded); one with no hull left
 // settles and sinks. Fires smoulder on a badly holed ship and keep eating at the hull.
 import { SHOT_TYPES } from '../ships/shipClasses.js';
 
@@ -9,13 +9,16 @@ const BALL_CREW = 1.1;
 
 export function applyShotHit(world, ship, ball, rng) {
   const s = SHOT_TYPES[ball.shot];
+  const before = { hull: ship.hull, sails: ship.sails, crew: ship.crew };
   ship.hull = Math.max(0, ship.hull - BALL_HULL * s.hull * rng.range(0.7, 1.3));
   ship.sails = Math.max(0, ship.sails - BALL_SAILS * s.sails * rng.range(0.6, 1.4));
   if (rng.chance(0.6 * s.crew + 0.1)) ship.crew = Math.max(0, ship.crew - Math.ceil(BALL_CREW * s.crew * rng.range(0.5, 2.5)));
+  const dealt = { hull: before.hull - ship.hull, sails: before.sails - ship.sails, crew: before.crew - ship.crew };
   ship.hitFlash = 1;
   if (ship.hull < ship.hullMax * 0.45 && rng.chance(0.08)) ship.fire = Math.min(1, ship.fire + 0.5);
   if (ship.ai) ship.ai.provoked = true;
   checkCondition(world, ship);
+  return dealt;
 }
 
 /** Strike colours or start sinking when the numbers say so. */

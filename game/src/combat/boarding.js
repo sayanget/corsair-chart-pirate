@@ -23,6 +23,19 @@ export function boardableTarget(world, player) {
   return best;
 }
 
+/** The two boarding parties as numbers, and our chance of carrying her deck (0..1). */
+export function boardingOdds(player, target) {
+  const ours = boardingStrength(player);
+  const theirs = boardingStrength(target) * (target.struck ? 0.45 : 1);
+  // Both sides roll 0.8..1.2; count the grid of outcomes we win.
+  let won = 0;
+  const N = 24;
+  for (let i = 0; i < N; i += 1) {
+    for (let j = 0; j < N; j += 1) if (ours * (0.8 + (0.4 * (i + 0.5)) / N) > theirs * (0.8 + (0.4 * (j + 0.5)) / N)) won += 1;
+  }
+  return { ours: Math.round(ours), theirs: Math.round(theirs), chance: won / (N * N) };
+}
+
 export function resolveBoarding(world, player, target, rng) {
   const ours = boardingStrength(player) * rng.range(0.8, 1.2);
   const theirs = boardingStrength(target) * (target.struck ? 0.45 : 1) * rng.range(0.8, 1.2);

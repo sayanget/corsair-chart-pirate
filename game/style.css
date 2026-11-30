@@ -40,49 +40,74 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; fon
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
-/* Captain's plate, top left */
-#captain { left: 14px; top: 14px; width: 286px; }
-.ship-name { font-family: var(--title); font-size: 25px; color: var(--ink); line-height: 1; margin-bottom: 4px; }
-.cap-row { display: flex; align-items: center; gap: 6px; font-size: 18px; }
-.cap-row b { font-size: 24px; color: #6b3d06; font-family: var(--title); }
-.cap-row.small { font-size: 15px; margin-top: 3px; }
-.coin { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe9a0, #d9a52e 60%, #8a5f12); border: 1px solid #5a3a0a; }
-.stars { color: var(--red); letter-spacing: 2px; font-size: 16px; }
+/* Voyage goals, top left */
+#goals { left: 14px; top: 12px; width: 300px; font-size: 15px; padding: 8px 12px 8px; }
+#goals .goal { display: flex; align-items: baseline; gap: 5px; font-size: 16px; line-height: 21px; white-space: nowrap; }
+#goals .goal b { font-family: var(--title); font-size: 19px; font-weight: normal; color: #4a2a0c; }
+#goals .goal .gold { margin-left: auto; font-family: var(--title); font-size: 18px; color: #8a5a06; }
+#goals .goal-sub { font-size: 13.5px; color: var(--ink2); margin: -2px 0 2px 22px; white-space: nowrap; }
+#goals .coin { align-self: center; }
+.ck { align-self: center; flex: none; width: 13px; height: 13px; border: 1.5px solid var(--ink); border-radius: 2px; font-size: 12px; line-height: 13px; text-align: center; color: #fff; background: rgba(255,255,255,0.35); }
+.ck.done { background: #2f7a2f; border-color: #1d4f1d; }
+.stars { color: var(--red); letter-spacing: 2px; font-size: 15px; }
+.coin { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe9a0, #d9a52e 60%, #8a5f12); border: 1px solid #5a3a0a; }
 
-.bar { height: 11px; background: rgba(60, 35, 15, 0.25); border: 1px solid #5a3a1e; border-radius: 3px; overflow: hidden; margin: 3px 0; }
+.bar { height: 10px; background: rgba(60, 35, 15, 0.25); border: 1px solid #5a3a1e; border-radius: 3px; overflow: hidden; margin: 2px 0 4px; }
 .bar i { display: block; height: 100%; background: linear-gradient(#e8bf55, #b8861e); }
 .bar.goal i { background: linear-gradient(#f0cf6a, #c08a1a); }
+.bar.chartbar i { background: linear-gradient(#6fc0c8, #2a7f8c); }
 .bar.hull i { background: linear-gradient(#c2763c, #7c3f17); }
 .bar.sails i { background: linear-gradient(#fbf3de, #cdbb92); }
 .bar.crew i { background: linear-gradient(#5f9ac0, #2c5f86); }
 .bar.hold i { background: linear-gradient(#9b7a4c, #5f4425); }
+.bar.windbar i { background: linear-gradient(90deg, #c4281a, #dea028 35%, #3c9650 80%); }
 
 /* Crew & cargo, left */
-#crewCargo { left: 14px; top: 150px; width: 262px; font-size: 16px; }
-#crewCargo .row { display: flex; justify-content: space-between; align-items: baseline; }
-#crewCargo .row b { font-family: var(--title); font-size: 19px; }
-#crewCargo .sub { font-size: 13.5px; color: var(--ink2); margin-bottom: 4px; }
-#crewCargo .goods { margin-top: 4px; border-top: 1px dashed var(--ink2); padding-top: 4px; }
-.good { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height: 21px; }
-.good .sw { width: 13px; height: 13px; border: 1px solid #3a2414; border-radius: 2px; }
-.good .q { margin-left: auto; font-family: var(--title); font-size: 18px; }
-.shot-pick { display: flex; gap: 4px; margin: 3px 0 2px; }
-.shot-pick span { flex: 1; text-align: center; font-size: 12.5px; border: 1px solid var(--ink2); border-radius: 3px; padding: 1px 0; }
+#crewCargo { left: 14px; top: 226px; width: 300px; font-size: 15px; padding: 8px 12px; }
+#crewCargo .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; }
+#crewCargo .row b { font-family: var(--title); font-size: 19px; font-weight: normal; }
+#crewCargo .sub { font-size: 14px; color: var(--ink2); margin-bottom: 3px; white-space: nowrap; }
+#crewCargo .sub b { color: var(--ink); font-weight: bold; }
+#crewCargo .sub b.neg { color: var(--red); }
+#crewCargo .goods { margin-top: 2px; border-top: 1px dashed var(--ink2); padding-top: 3px; }
+.officers { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; margin: 2px 0 5px; }
+.off { display: flex; gap: 3px; align-items: center; background: rgba(255, 250, 235, 0.5); border: 1px solid rgba(90, 58, 30, 0.5); border-radius: 4px; padding: 2px 3px; line-height: 1.05; }
+.off svg { flex: none; }
+.off b { display: block; font-family: var(--title); font-weight: normal; font-size: 14px; }
+.off small { display: block; font-size: 11.5px; color: #2f6b2f; white-space: nowrap; }
+.off.vacant { opacity: 0.55; }
+.off.vacant small { color: var(--ink2); }
+.good { display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 20px; }
+.good .sw { width: 12px; height: 12px; border: 1px solid #3a2414; border-radius: 2px; }
+.good .gn { width: 50px; }
+.good .q { font-family: var(--title); font-size: 17px; width: 22px; text-align: right; }
+.good .hint { margin-left: auto; font-size: 13px; color: #2f6b2f; }
+.shot-pick { display: flex; gap: 4px; margin: 2px 0 4px; }
+.shot-pick span { flex: 1; text-align: center; font-size: 13px; border: 1px solid var(--ink2); border-radius: 3px; padding: 1px 0; }
+.shot-pick span kbd { font-size: 11px; padding: 0 3px; min-width: 0; margin-right: 3px; }
 .shot-pick span.on { background: var(--red); color: #fff3dc; border-color: var(--red); }
-.effect { font-size: 13.5px; color: var(--red); }
+.shot-pick span.on kbd { color: var(--ink); }
+.effect { font-size: 14px; color: var(--ink); margin-top: 3px; border-top: 1px solid var(--brass); padding-top: 2px; }
+.effect b { font-family: var(--title); font-size: 17px; font-weight: normal; color: var(--red); }
 
 /* Chart, top right */
 #chartBox { right: 14px; top: 14px; width: 260px; padding: 8px 12px 12px; }
 #chartCanvas { display: block; margin: 0 auto; border: 1px solid #5a3a1e; }
 
-/* Wind rose, bottom right */
-#roseBox { right: 14px; bottom: 14px; width: 318px; display: flex; gap: 6px; align-items: center; padding: 6px; }
-#roseText { font-size: 15px; line-height: 1.3; white-space: nowrap; }
-#roseText b { font-family: var(--title); font-size: 18px; color: var(--red); font-weight: normal; }
-#roseText .big { font-family: var(--title); font-size: 26px; color: var(--ink); }
+/* Wind & point of sail, bottom right */
+#roseBox { right: 14px; bottom: 40px; width: 340px; padding: 6px 10px 8px; }
+#roseBox .panel-title { font-size: 19px; margin-bottom: 4px; }
+.rose-body { display: flex; gap: 8px; align-items: center; }
+#roseCanvas { width: 170px; height: 170px; flex: none; }
+#roseText { font-size: 14px; line-height: 1.25; white-space: nowrap; flex: 1; }
+#roseText b { font-family: var(--title); font-size: 17px; color: var(--red); font-weight: normal; }
+#roseText .big { font-family: var(--title); font-size: 30px; color: var(--ink); line-height: 1; }
+#roseText .pos { font-family: var(--title); font-size: 22px; color: #2f6b2f; line-height: 1.1; }
+#roseText .bar { margin: 2px 0 3px; height: 9px; }
+#roseText .muted { font-size: 12.5px; }
 
 /* Ship bars, bottom centre */
-#shipBars { left: 50%; transform: translateX(-50%); bottom: 14px; width: 560px; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 10px; align-items: center; padding: 8px 12px; }
+#shipBars { left: calc(50% - 16px); transform: translateX(-50%); bottom: 40px; width: 560px; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 10px; align-items: center; padding: 8px 12px; }
 .gun { text-align: center; font-family: var(--title); font-size: 17px; }
 .gun .gauge { height: 14px; border: 1px solid #5a3a1e; border-radius: 7px; overflow: hidden; background: rgba(60, 35, 15, 0.25); margin-top: 2px; }
 .gun .gauge i { display: block; height: 100%; background: linear-gradient(#ff9c6a, #b8321c); }
@@ -93,14 +118,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; fon
 .sailset span { flex: 1; text-align: center; font-size: 12px; border: 1px solid var(--ink2); border-radius: 3px; }
 .sailset span.on { background: var(--sea); color: #f3ecd8; border-color: var(--sea); }
 
-#prompt { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); font-family: var(--title); font-size: 24px; color: #fff4d8; text-shadow: 0 2px 4px #000, 0 0 12px rgba(0, 0, 0, 0.7); white-space: nowrap; }
+#prompt { position: absolute; left: 50%; bottom: 156px; transform: translateX(-50%); font-family: var(--title); font-size: 24px; color: #fff4d8; text-shadow: 0 2px 4px #000, 0 0 12px rgba(0, 0, 0, 0.7); white-space: nowrap; }
 #banner { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); font-family: var(--title); font-size: 60px; line-height: 1; color: #ffe3a0; letter-spacing: 3px; text-shadow: 0 3px 0 #6b1c10, 0 6px 14px rgba(0, 0, 0, 0.7); white-space: nowrap; pointer-events: none; opacity: 0; }
 #banner.show { animation: bannerPop 1.8s ease-out forwards; }
 #banner.hold { opacity: 1; }
 #banner small { display: block; font-size: 21px; margin-top: 2px; letter-spacing: 1px; color: #fff3dc; text-align: center; text-shadow: 0 2px 4px #000; }
 @keyframes bannerPop { 0% { opacity: 0; transform: translateX(-50%) scale(1.5); } 12% { opacity: 1; transform: translateX(-50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
 
-#log { position: absolute; left: 14px; bottom: 14px; width: 330px; font-size: 15px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+#log { position: absolute; left: 14px; bottom: 40px; width: 300px; font-size: 14px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
 #log div { background: rgba(20, 14, 8, 0.55); color: #f6ead0; padding: 2px 8px; border-left: 3px solid var(--brass); border-radius: 2px; }
 #log div.good { border-left-color: #7fc35a; }
 #log div.bad { border-left-color: #e2553e; }
@@ -143,10 +168,26 @@ kbd { display: inline-block; min-width: 16px; padding: 0 5px; margin-right: 3px;
 #port button:disabled { opacity: 0.4; cursor: default; }
 
 #port { background: rgba(8, 18, 28, 0.18); }
-.port-sheet { width: 790px; font-size: 16px; position: absolute !important; right: 26px; top: 50%; transform: translateY(-50%); }
-.port-sheet h2 { font-family: var(--title); font-size: 40px; color: var(--red); margin: 0; text-align: center; font-weight: normal; line-height: 1; }
+.port-sheet { width: 900px; font-size: 15px; position: absolute !important; right: 14px; bottom: 14px; padding: 6px 14px 8px; }
+.port-sheet .run { display: flex; align-items: center; gap: 5px; font-size: 14.5px; line-height: 22px; border-bottom: 1px dashed rgba(90, 58, 30, 0.35); }
+.port-sheet .run b { font-family: var(--title); font-weight: normal; font-size: 16px; }
+.port-sheet .run .gain { margin-left: auto; color: #2f7a2f; font-weight: bold; }
+.port-sheet .panel-title { font-size: 19px; margin-top: 2px; }
+.port-sheet .sw { display: inline-block; width: 11px; height: 11px; border: 1px solid #3a2414; border-radius: 2px; margin-right: 4px; }
+.port-sheet .wt { font-size: 12px; }
+.port-sheet td.tip { font-size: 14px; white-space: nowrap; }
+.port-sheet td.btns { white-space: nowrap; }
+.port-sheet td.btns button + button { margin-left: 3px; }
+.port-sheet .note { font-size: 13px; margin: 4px 0 0; }
+.port-sheet .service small { display: block; font-size: 12.5px; color: var(--ink2); }
+.port-sheet .service.officer { gap: 6px; justify-content: flex-start; }
+.port-sheet .service.officer span { flex: 1; }
+.port-sheet .service.officer small { color: #2f6b2f; }
+.port-sheet .service em { font-family: var(--title); color: #2f6b2f; font-style: normal; font-size: 16px; }
+.port-sheet .coin { vertical-align: -2px; }
+.port-sheet h2 { font-family: var(--title); font-size: 36px; color: var(--red); margin: 0; text-align: center; font-weight: normal; line-height: 1; }
 .port-sheet .tagline { text-align: center; color: var(--ink2); margin-bottom: 6px; }
-.port-cols { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+.port-cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
 .port-sheet table { width: 100%; border-collapse: collapse; }
 .port-sheet th { font-family: var(--title); font-weight: normal; color: var(--red); text-align: left; border-bottom: 2px solid var(--brass); font-size: 17px; }
 .port-sheet td { padding: 2px 3px; border-bottom: 1px dashed rgba(90, 58, 30, 0.35); }
@@ -155,5 +196,43 @@ kbd { display: inline-block; min-width: 16px; padding: 0 5px; margin-right: 3px;
 .dear { color: #a3261c; }
 .service { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed rgba(90, 58, 30, 0.35); }
 .port-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 18px; }
-.chart-sheet { padding: 10px 16px; }
+.chart-sheet { padding: 8px 14px 6px; position: absolute !important; left: 328px; top: 8px; width: 670px; box-sizing: border-box; }
+.chart-sheet .legend { display: flex; justify-content: space-between; font-size: 13.5px; margin-top: 4px; white-space: nowrap; }
+.chart-sheet .legend .red { color: var(--red); }
+.tri { display: inline-block; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 12px solid; margin-right: 4px; vertical-align: -1px; }
+.tri.me { border-bottom-color: #c8261a; }
+.tri.navy { border-bottom-color: #8fb6e8; }
+.tri.raven { border-bottom-color: #ff5b4a; }
+.tri.ledger { border-bottom-color: #f0b640; }
 #fullChartCanvas { display: block; border: 1px solid #5a3a1e; }
+
+/* Controls strip, bottom */
+#keyStrip { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; gap: 14px; font-size: 13.5px; color: #fff3dc; background: rgba(20, 12, 6, 0.62); border: 1px solid rgba(240, 220, 170, 0.45); border-radius: 13px; padding: 2px 14px; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000; }
+#keyStrip kbd { font-size: 11.5px; padding: 0 4px; margin-right: 2px; color: var(--ink); text-shadow: none; line-height: 15px; }
+
+/* The cannon arc's plate and range marks on the water */
+#arcLabels { position: absolute; inset: 0; pointer-events: none; }
+.arc-tag { position: absolute; transform: translate(-50%, 14px); text-align: center; white-space: nowrap; background: rgba(28, 16, 6, 0.72); border: 2px solid #ffcf5a; border-radius: 5px; padding: 2px 10px 3px; color: #fff3dc; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
+.arc-tag b { display: block; font-family: var(--title); font-weight: normal; font-size: 22px; letter-spacing: 1px; color: #ffd76a; line-height: 1.05; }
+.arc-tag span { display: block; font-size: 13.5px; line-height: 1.2; }
+.arc-tag .rdy { color: #9cf07a; font-weight: bold; }
+.arc-tag .rel { color: #ff9c6a; font-weight: bold; }
+.arc-tick { position: absolute; transform: translate(-50%, -50%); font-size: 13px; font-weight: bold; color: #fff1c0; background: rgba(28, 16, 6, 0.6); border-radius: 3px; padding: 0 4px; white-space: nowrap; text-shadow: 0 1px 1px #000; }
+
+/* Damage numbers */
+#floaters { position: absolute; inset: 0; pointer-events: none; }
+.dmg { position: absolute; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; font-family: var(--title); line-height: 1; }
+.dmg { background: rgba(30, 10, 4, 0.62); border-radius: 6px; padding: 2px 8px 3px; border: 1px solid rgba(255, 200, 120, 0.5); }
+.dmg b { display: block; font-weight: normal; font-size: 28px; letter-spacing: 1px; text-shadow: 0 2px 2px #000; }
+.dmg b.h { color: #ffb347; }
+.dmg b.c { color: #a8dcff; font-size: 23px; }
+.dmg b.s { color: #fff4d6; font-size: 21px; }
+.dmg.ours { border-color: rgba(255, 90, 70, 0.7); }
+.dmg.ours b.h { color: #ff6a50; }
+
+/* Ship labels: enemy and bounty plates */
+.tag .bounty { display: inline-block; font-family: var(--title); font-size: 17px; color: #3a2414; background: linear-gradient(#ffe48a, #d9a22e); border: 1px solid #6b4a0a; border-radius: 4px; padding: 0 8px; margin-bottom: 2px; }
+.tag.enemy .ho { box-shadow: 0 0 0 2px rgba(255, 240, 210, 0.85); }
+
+/* In port: goals and crew & cargo stay beside the market sheet */
+#hud.in-port > :not(#goals):not(#crewCargo) { display: none; }

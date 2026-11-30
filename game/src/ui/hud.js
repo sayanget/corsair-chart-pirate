@@ -1,8 +1,10 @@
-// The heads-up display, put together: captain's plate, crew & cargo, the corner chart, the wind
-// rose, the ship bar, the floating ship labels, the context prompt, banners and the log. It also
-// turns the simulation's events into shouted banners.
-import { GOAL_GOLD } from '../core/config.js';
-import { chartedShare } from '../world/fogOfWar.js';
+// The heads-up display, put together: voyage goals, crew & cargo, the corner chart, the wind and
+// point-of-sail card, the ship bar, the floating ship labels, the cannon arc's words on the water,
+// damage numbers, the context prompt, banners, the log and the controls strip. It also turns the
+// simulation's events into shouted banners.
+import { createVoyageGoals } from './voyageGoals.js';
+import { createArcLabels } from './arcLabels.js';
+import { createDamageNumbers } from './damageNumbers.js';
 import { createCrewCargoPanel } from './crewCargoPanel.js';
 import { createShipStatusBar } from './shipStatusBar.js';
 import { createWindRose } from './windRose.js';
@@ -14,7 +16,10 @@ import { contextOrder } from '../game/playerOrders.js';
 const $ = (id) => document.getElementById(id);
 
 export function createHud(world) {
+  const goals = createVoyageGoals($('goals'));
   const cargo = createCrewCargoPanel($('crewCargo'));
+  const arcLabels = createArcLabels($('arcLabels'));
+  const damage = createDamageNumbers($('floaters'), world);
   const bar = createShipStatusBar($('shipBars'));
   const rose = createWindRose($('roseCanvas'), $('roseText'));
   const labels = createShipLabels($('labels'));
@@ -36,6 +41,8 @@ export function createHud(world) {
   ev.on('discovered', ({ isle }) => banners.shout('LAND HO!', `${isle.name} added to the chart`));
   ev.on('hoard', ({ gold }) => banners.shout('THE DROWNED HOARD!', `${gold} doubloons hauled up from the deep`));
   ev.on('windShift', () => banners.shout('WIND SHIFT', 'Trim your course to the new wind'));
+  ev.on('bounty', ({ ship, reward }) => banners.shout('BOUNTY PAID!', `${ship.name} — the Brethren pay ${reward} doubloons`));
+  ev.on('bountySighted', ({ ship }) => banners.shout('THE MARKED FRIGATE!', `${ship.name} — ${world.bounty.reward} doubloons on her`));
   ev.on('sinking', ({ ship }) => {
     if (ship !== world.player) banners.shout('SHE’S GOING DOWN!', ship.name);
   });
@@ -45,14 +52,19 @@ export function createHud(world) {
     show(on) {
       $('hud').classList.toggle('hidden', !on);
     },
-    draw(view, dt) {
+    /** In port only the goals and the crew & cargo panels stay up, beside the market sheet. */
+    portMode(on) {
+      $('hud').classList.toggle('in-port', on);
+      if (on) $('hud').classList.remove('hidden');
+    },
+    /** `aim` is this frame's aim solution (for the arc's labels), or null. */
+    draw(view, dt, aim = null) {
       const p = world.player;
-      $('capGold').textContent = Math.floor(p.gold).toLocaleString('en-US');
-      $('capGoal').textContent = GOAL_GOLD.toLocaleString('en-US');
-      $('capGoalBar').style.width = `${Math.min(100, (p.gold / GOAL_GOLD) * 100).toFixed(1)}%`;
-      $('capInfamy').textContent = '☠'.repeat(world.infamy) + '·'.repeat(5 - world.infamy);
-      $('capCharted').textContent = `· ${Math.round(chartedShare(world.fog) * 100)}% charted`;
+      goals.draw(world);
       cargo.draw(world);
+      if ($('hud').classList.contains('in-port')) return;
+      arcLabels.draw(world, view, aim);
+      damage.draw(view);
       bar.draw(world);
       rose.draw(world);
       labels.draw(world, view);
@@ -67,7 +79,7 @@ export function createHud(world) {
       if ($('prompt').textContent !== promptText) $('prompt').textContent = promptText;
     },
     drawFullChart() {
-      drawChart(fullChart, world, { cx: 0, cz: 0, radius: 2200, w: 680, h: 680, names: true, detail: true });
+      drawChart(fullChart, world, { cx: 0, cz: 0, radius: 2200, w: 640, h: 640, names: true, detail: true });
     },
   };
 }

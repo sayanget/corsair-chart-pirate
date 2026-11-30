@@ -9,6 +9,7 @@ import { createShip } from '../ships/shipFactory.js';
 import { SHIP_NAMES } from '../ships/shipNames.js';
 import { coastPenetration } from '../world/archipelago.js';
 import { createBrain } from './captainBrain.js';
+import { makeBountyShip, wantsBountySpawn } from '../game/bounty.js';
 
 const CLASS_OF = { merchant: 'fluyt', navy: 'frigate', pirate: 'sloop' };
 
@@ -32,6 +33,7 @@ function pickFaction(x, z, infamy, rng) {
 /** Build an AI ship of a faction at a spot, stocked with a purse and a hold. */
 export function spawnShip(world, faction, x, z, heading, rng) {
   const used = new Set(world.ships.map((s) => s.name));
+  if (world.bounty) used.add(world.bounty.name); // only the bounty itself sails under that name
   const names = SHIP_NAMES[faction].filter((n) => !used.has(n));
   const ship = createShip(CLASS_OF[faction], {
     x, z, heading,
@@ -64,9 +66,14 @@ export function stepSpawner(world, dt, rng) {
     const x = p.x + Math.sin(a) * r;
     const z = p.z - Math.cos(a) * r;
     if (Math.abs(x) > SEA_HALF - 100 || Math.abs(z) > SEA_HALF - 100 || !clearOfLand(world, x, z)) continue;
-    const faction = pickFaction(x, z, world.infamy, rng);
+    const bounty = wantsBountySpawn(world, rng);
+    const faction = bounty ? world.bounty.faction : pickFaction(x, z, world.infamy, rng);
     const heading = headingTo(x, z, p.x, p.z) + rng.range(-1.2, 1.2);
-    spawnShip(world, faction, x, z, heading, rng);
+    const ship = spawnShip(world, faction, x, z, heading, rng);
+    if (bounty) {
+      makeBountyShip(world, ship);
+      world.events.emit('bountySighted', { ship });
+    }
     return;
   }
 }

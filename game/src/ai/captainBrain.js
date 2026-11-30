@@ -68,8 +68,10 @@ export function thinkCaptain(ship, world, dt, rng) {
     for (const side of ['port', 'starboard']) {
       if (!isLoaded(ship, side)) continue;
       const lead = d / 150;
-      const tx = p.x + p.vx * lead;
-      const tz = p.z + p.vz * lead;
+      // Enemy gun captains are good but not perfect: a laying error that grows with range.
+      const err = d * 0.1;
+      const tx = p.x + p.vx * lead + rng.range(-err, err);
+      const tz = p.z + p.vz * lead + rng.range(-err, err);
       if (pointInArc(ship, side, tx, tz, 1.0)) fireBroadside(world, ship, side, tx, tz, rng);
     }
   }

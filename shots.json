@@ -1,6 +1,6 @@
 [
   { "name": "1-cover-broadside.jpg", "query": "?shot=broadside&seed=1" },
   { "name": "2-boarding-prize.jpg", "query": "?shot=boarding&seed=1" },
-  { "name": "3-captains-chart.jpg", "query": "?shot=chart&seed=1" },
-  { "name": "4-title-screen.jpg", "query": "?shot=title&seed=1" }
+  { "name": "3-port-market.jpg", "query": "?shot=port&seed=1" },
+  { "name": "4-captains-chart.jpg", "query": "?shot=chart&seed=1" }
 ]

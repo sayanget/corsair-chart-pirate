@@ -4,6 +4,12 @@
 import { clamp, dist, forwardOf, headingTo, angleDiff } from '../core/mathUtil.js';
 import { arcSector, pointInArc, sideFacing, ARC_HALF_SPREAD, SIDE_SIGN } from './cannonArc.js';
 
+/** Where a moving ship will be when a ball fired now reaches her. */
+export function leadPoint(from, target) {
+  const t = dist(from.x, from.z, target.x, target.z) / 150;
+  return { x: target.x + target.vx * t, z: target.z + target.vz * t };
+}
+
 /** Best hostile target inside a side's arc (for keyboard fire without a mouse aim). */
 export function autoTarget(world, ship, side) {
   let best = null;
@@ -30,7 +36,7 @@ export function aimSolution(world, ship, aim, preferredSide) {
   if (aim && pointInArc(ship, side, aim.x, aim.z, 1.3)) point = { x: aim.x, z: aim.z };
   else {
     const t = autoTarget(world, ship, side);
-    if (t) point = { x: t.x, z: t.z };
+    if (t) point = leadPoint(ship, t);
   }
   const arcs = {};
   for (const s of ['port', 'starboard']) {

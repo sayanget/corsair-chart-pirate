@@ -6,12 +6,17 @@ import { STEP } from '../core/config.js';
 import { forwardOf, wrapAngle } from '../core/mathUtil.js';
 import { stepWorld } from '../game/simulation.js';
 import { fireBroadside } from '../combat/broadside.js';
-import { aimSolution } from '../combat/aiming.js';
+import { aimSolution, leadPoint } from '../combat/aiming.js';
 import { spawnShip } from '../ai/encounterSpawner.js';
 import { revealAround } from '../world/fogOfWar.js';
 import { logLine } from '../game/gameState.js';
 import { createPortScreen } from '../ui/portScreen.js';
 import { createScreens } from '../ui/screens.js';
+import { makeBountyShip } from '../game/bounty.js';
+
+/** Dev-only framing nudges: ?cam=back,side,up,look (numbers) override a scene's camera. */
+const CAM = (new URLSearchParams(window.location.search).get('cam') ?? '').split(',');
+const cam = (i, d) => (CAM[i] !== undefined && CAM[i] !== '' && Number.isFinite(Number(CAM[i])) ? Number(CAM[i]) : d);
 
 /** The bearing that looks away from the low sun, so sails and coasts are lit from behind the lens. */
 const LIT_BEARING = 2.52;
@@ -29,11 +34,17 @@ const dirOf = (h, d) => {
 
 /** Sail a route through the chart, uncovering the sea and naming islands as the game would. */
 function exploreRoute(world, points) {
+  world.track.length = 0;
   for (let i = 1; i < points.length; i += 1) {
     const [x0, z0] = points[i - 1];
     const [x1, z1] = points[i];
     const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 60);
-    for (let k = 0; k <= n; k += 1) revealAround(world.fog, x0 + ((x1 - x0) * k) / n, z0 + ((z1 - z0) * k) / n);
+    for (let k = 0; k <= n; k += 1) {
+      const x = x0 + ((x1 - x0) * k) / n;
+      const z = z0 + ((z1 - z0) * k) / n;
+      revealAround(world.fog, x, z);
+      world.track.push({ x, z });
+    }
   }
   for (const isle of world.isles) {
     const charted = points.some(([x, z]) => Math.hypot(x - isle.x, z - isle.z) < 700);
@@ -54,6 +65,7 @@ function seasonedCaptain(world) {
   p.hull = 118;
   p.sails = 91;
   p.morale = 0.85;
+  p.officers = { gunner: true, bosun: true, navigator: true };
   p.sail = 2;
   p.sailSet = 2;
   world.infamy = 2;
@@ -82,7 +94,10 @@ function finish(ctx, paint) {
   requestAnimationFrame(go);
 }
 
-/** The cover: the Magpie under full sail lets fly her starboard battery at a Varn frigate, a Raven sloop on the horizon. */
+/**
+ * The cover: the Magpie under full sail looses her starboard battery into the Brethren's marked
+ * frigate, the VNS Resolute, as the frigate's own broadside answers; a Raven sloop on the horizon.
+ */
 function broadsideScene(ctx) {
   const { world, view, hud } = ctx;
   const p = world.player;
@@ -95,41 +110,46 @@ function broadsideScene(ctx) {
   p.speed = 24;
   world.wind.dir = wrapAngle(h + 2.1);
   world.wind.speed = 17;
-  const eo = dirOf(h + Math.PI / 2 - 0.12, 178);
-  const frigate = spawnShip(world, 'navy', p.x + eo.x, p.z + eo.z, wrapAngle(h + Math.PI - 0.15), world.rng);
+  // She starts on the bow and closes on the opposite course, so she is abeam when the guns speak.
+  const eo = dirOf(h + Math.PI / 2 - cam(5, 0.7), cam(6, 140));
+  const frigate = makeBountyShip(world, spawnShip(world, 'navy', p.x + eo.x, p.z + eo.z, wrapAngle(h + Math.PI - 0.12), world.rng));
   frigate.speed = 14;
-  frigate.hostile = true;
   frigate.seen = true;
-  frigate.hull = frigate.hullMax * 0.62;
-  frigate.fire = 0.45; // an earlier broadside left her smouldering
-  const so = dirOf(h + 2.0, 650);
+  frigate.hull = frigate.hullMax * 0.66;
+  frigate.fire = 0.4; // an earlier broadside left her smouldering
+  frigate.shot = 'chain'; // she fires high, at the Magpie's rigging
+  const so = dirOf(h + cam(7, 0.65), cam(8, 750));
   const sloop = spawnShip(world, 'pirate', p.x + so.x, p.z + so.z, wrapAngle(h + 2.6), world.rng);
   sloop.hostile = true;
   sloop.seen = true;
-  const mo = dirOf(h + 0.4, 1100);
+  const mo = dirOf(h + 0.35, 1150);
   spawnShip(world, 'merchant', p.x + mo.x, p.z + mo.z, wrapAngle(h - 1.2), world.rng).seen = true;
-  step(world, 2.0);
-  // The frigate opens first; her shot falls short between the ships in white columns.
-  fireBroadside(world, frigate, 'starboard', p.x + (frigate.x - p.x) * 0.42, p.z + (frigate.z - p.z) * 0.42, world.rng);
-  step(world, 0.7);
-  fireBroadside(world, p, 'starboard', frigate.x, frigate.z, world.rng);
-  step(world, 0.5);
-  logLine(world, `Sail ho! ${frigate.name} (Navy Frigate)`, 'bad');
+  step(world, 1.0);
+  // Both broadsides go off together: hers rakes the Magpie, ours smashes into her side.
+  const atUs = leadPoint(frigate, p);
+  fireBroadside(world, frigate, 'starboard', atUs.x, atUs.z, world.rng);
+  step(world, 0.25);
+  const lead = leadPoint(p, frigate);
+  fireBroadside(world, p, 'starboard', lead.x, lead.z, world.rng);
+  step(world, cam(4, 1.5));
+  logLine(world, `The marked frigate! ${frigate.name}: ${world.bounty.reward} g bounty`, 'bad');
   logLine(world, `Sail ho! ${sloop.name} (Raven Sloop)`, 'bad');
   logLine(world, 'Starboard battery: fire as she bears!', 'good');
   world.log.splice(0, world.log.length - 3);
+  const sol = aimSolution(world, p, { x: frigate.x, z: frigate.z }, 'starboard');
   // Frame from the Magpie's port quarter, looking across her deck down the arc to the frigate.
   const toF = Math.atan2(frigate.x - p.x, -(frigate.z - p.z));
-  const back = dirOf(toF - 0.45, -96);
-  const look = { x: (frigate.x - p.x) * 0.42, z: (frigate.z - p.z) * 0.42 };
-  const sol = aimSolution(world, p, { x: frigate.x, z: frigate.z }, 'starboard');
+  const back = dirOf(toF + cam(1, -0.8), -cam(0, 115));
+  const look = cam(3, 0.5);
+  const lx = p.x + (frigate.x - p.x) * look;
+  const lz = p.z + (frigate.z - p.z) * look;
   finish(ctx, () => {
     view.sync(world.time, 0);
-    view.rig.place(p.x + back.x, 40, p.z + back.z, p.x + look.x, 9, p.z + look.z);
+    view.rig.place(p.x + back.x, cam(2, 46), p.z + back.z, lx, 8, lz);
     view.arcs.update(world.time, sol.arcs, null);
     hud.show(true);
-    hud.draw(view, 1);
-    hud.banners.shout('BROADSIDE!', 'Starboard guns — 8 balls away', 0, true);
+    hud.draw(view, 1, sol);
+    hud.banners.shout('BROADSIDE!', `Starboard guns — ${p.guns} balls away`, 0, true);
     view.render(world.time);
   });
 }
@@ -176,7 +196,7 @@ function boardingScene(ctx) {
     const sol = aimSolution(world, p, { x: prize.x, z: prize.z }, 'starboard');
     view.arcs.update(world.time, sol.arcs, null);
     hud.show(true);
-    hud.draw(view, 1);
+    hud.draw(view, 1, sol);
     hud.banners.shout('COLOURS STRUCK!', 'Saffron Purse yields \u2014 grapnels away! (F)', 0, true);
     view.render(world.time);
   });
@@ -184,7 +204,7 @@ function boardingScene(ctx) {
 
 /** Moored at the quay of a sunlit port, at the market. */
 function portScene(ctx) {
-  const { world, view } = ctx;
+  const { world, view, hud } = ctx;
   const p = world.player;
   seasonedCaptain(world);
   exploreRoute(world, [[0, 300], [800, 200], [1400, 300], [-1400, 800]]);
@@ -204,15 +224,20 @@ function portScene(ctx) {
   step(world, 1);
   const screens = createScreens({ onResume() {}, onRestart() {} });
   screens.title(false);
+  delete p.officers.navigator; // a navigator waits in the tavern
+  world.dockedAt = isle;
   const port = createPortScreen(document.getElementById('port'), world, () => {});
   port.open(isle);
+  hud.portMode(true);
   finish(ctx, () => {
     view.sync(world.time, 0);
-    // The quay and the Magpie on the left third, beside the market sheet.
-    const b = LIT_BEARING + 0.55;
-    const tx = p.x + Math.sin(b + Math.PI / 2) * 150;
-    const tz = p.z - Math.cos(b + Math.PI / 2) * 150;
-    view.rig.place(p.x - Math.sin(b) * 250, 58, p.z + Math.cos(b) * 250, tx, 20, tz);
+    // The town, the quay and the Magpie in the band above the market sheet.
+    const b = LIT_BEARING + cam(0, 0.3);
+    const D = cam(1, 260);
+    const tx = p.x + Math.sin(b + Math.PI / 2) * cam(3, -40) - Math.sin(b) * cam(5, 0);
+    const tz = p.z - Math.cos(b + Math.PI / 2) * cam(3, -40) + Math.cos(b) * cam(5, 0);
+    view.rig.place(p.x - Math.sin(b) * D, cam(2, 45), p.z + Math.cos(b) * D, tx, cam(4, -55), tz);
+    hud.draw(view, 1, null);
     view.render(world.time);
   });
 }
@@ -227,8 +252,14 @@ function chartScene(ctx) {
   p.z = -1000;
   p.heading = 0.6;
   spawnShip(world, 'pirate', p.x + 300, p.z - 250, 2.5, world.rng);
+  const marked = makeBountyShip(world, spawnShip(world, 'navy', p.x + 650, p.z + 120, 4.2, world.rng));
+  marked.seen = true;
   spawnShip(world, 'merchant', p.x - 200, p.z + 380, 1.2, world.rng);
   step(world, 1);
+  logLine(world, 'Land ho! Ashbell Skerry charted (+120 fee)', 'good');
+  logLine(world, `The marked frigate ${marked.name} prowls to the east`, 'bad');
+  logLine(world, 'Pearls fetch 233 at Kelpmoor: set a course south-west', 'info');
+  world.log.splice(0, world.log.length - 3);
   const screens = createScreens({ onResume() {}, onRestart() {} });
   screens.title(false);
   screens.chart(true);

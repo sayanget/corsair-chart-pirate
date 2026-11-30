@@ -13,6 +13,7 @@ import { coastPenetration } from '../world/archipelago.js';
 import { revealAround } from '../world/fogOfWar.js';
 import { checkDiscoveries } from './objectives.js';
 import { logLine } from './gameState.js';
+import { bosunMendRate } from '../economy/officers.js';
 
 export const SIGHTING_RANGE = 950;
 
@@ -94,8 +95,14 @@ export function stepWorld(world, helm, dt, opts = {}) {
       logLine(world, `Sail ho! ${ship.name} (${ship.klass.label})`, ship.hostile || ship.faction !== 'merchant' ? 'bad' : 'info');
     }
   }
+  if (p.sinking === 0) p.sails = Math.min(p.sailsMax, p.sails + bosunMendRate(p) * dt);
   separateShips(world);
   stepProjectiles(world, dt, rng);
+  const lastFix = world.track[world.track.length - 1];
+  if (!lastFix || dist(lastFix.x, lastFix.z, p.x, p.z) > 40) {
+    world.track.push({ x: p.x, z: p.z });
+    if (world.track.length > 900) world.track.shift();
+  }
   revealAround(world.fog, p.x, p.z);
   checkDiscoveries(world);
   if (!opts.noSpawn) stepSpawner(world, dt, rng);

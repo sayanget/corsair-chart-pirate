@@ -7,6 +7,7 @@ import { coastRadius, hoardSpot } from '../world/archipelago.js';
 import { FOG_CELLS, SIGHT_RANGE } from '../world/fogOfWar.js';
 import { FACTIONS } from '../ships/shipClasses.js';
 import { dist } from '../core/mathUtil.js';
+import { isBountyShip } from '../game/bounty.js';
 
 const CELL = (SEA_HALF * 2) / FOG_CELLS;
 const scratches = new Map();
@@ -167,6 +168,31 @@ export function drawChart(g, world, view) {
     }
   }
 
+  // Uncharted water is named as such on the big chart.
+  if (view.detail) {
+    g.font = "italic 17px 'IM FELL English', Georgia, serif";
+    g.textAlign = 'center';
+    g.fillStyle = 'rgba(90,55,25,0.55)';
+    for (const [fx, fz] of [[-1500, -1700], [1500, -1650], [-1700, 1750], [1650, 1750], [0, -2000], [1900, 400], [-1950, 300], [200, 1950]]) {
+      const c = Math.floor((fx + SEA_HALF) / CELL);
+      const r = Math.floor((fz + SEA_HALF) / CELL);
+      if (!world.fog.cells[r * FOG_CELLS + c]) g.fillText('Uncharted waters', X(fx), Y(fz));
+    }
+  }
+
+  // The Magpie's course so far, a dotted crimson line.
+  if (world.track?.length > 1) {
+    g.save();
+    g.strokeStyle = 'rgba(163,38,28,0.75)';
+    g.lineWidth = view.detail ? 2.2 : 1.6;
+    g.setLineDash(view.detail ? [5, 5] : [3, 4]);
+    g.beginPath();
+    world.track.forEach((t, i) => (i ? g.lineTo(X(t.x), Y(t.z)) : g.moveTo(X(t.x), Y(t.z))));
+    g.lineTo(X(world.player.x), Y(world.player.z));
+    g.stroke();
+    g.restore();
+  }
+
   // The rumoured X.
   if (!world.hoardTaken) {
     const hs = hoardSpot(world.isles);
@@ -206,6 +232,19 @@ export function drawChart(g, world, view) {
     g.fill();
     g.stroke();
     g.restore();
+    if (isBountyShip(world, ship)) {
+      g.strokeStyle = '#c08a1a';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(x, y, view.detail ? 13 : 10, 0, Math.PI * 2);
+      g.stroke();
+      if (view.detail) {
+        g.font = "bold 14px Georgia, serif";
+        g.fillStyle = '#8a5a06';
+        g.textAlign = 'center';
+        g.fillText(`BOUNTY: ${ship.name}`, x, y - 18);
+      }
+    }
   }
 
   // The Magpie, with her wake line.
