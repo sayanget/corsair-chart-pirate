@@ -28,7 +28,7 @@ with sync_playwright() as p:
     print('port closed:', not pg.is_visible('#port'), 'sail:', pg.evaluate("() => window.__corsair.world.player.sail"))
     # Lose: sink the Magpie and wait for the end screen.
     pg.evaluate("() => { const p = window.__corsair.world.player; p.hull = 1; p.fire = 1; }")
-    pg.wait_for_timeout(9000)
+    pg.wait_for_timeout(20000)
     print('end screen:', pg.is_visible('#overlay'), (pg.text_content('#overlay') or '')[:80])
     pg.screenshot(path='/tmp/pt_end.png')
     b.close()

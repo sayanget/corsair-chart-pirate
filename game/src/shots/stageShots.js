@@ -112,19 +112,19 @@ function broadsideScene(ctx) {
   fireBroadside(world, frigate, 'port', p.x + (frigate.x - p.x) * 0.42, p.z + (frigate.z - p.z) * 0.42, world.rng);
   step(world, 0.25);
   fireBroadside(world, p, 'starboard', frigate.x, frigate.z, world.rng);
-  step(world, 0.62);
+  step(world, 0.5);
   logLine(world, `Sail ho! ${frigate.name} (Navy Frigate)`, 'bad');
   logLine(world, `Sail ho! ${sloop.name} (Raven Sloop)`, 'bad');
   logLine(world, 'Starboard battery: fire as she bears!', 'good');
   world.log.splice(0, world.log.length - 3);
   // Frame from the Magpie's port quarter, looking across her deck down the arc to the frigate.
   const toF = Math.atan2(frigate.x - p.x, -(frigate.z - p.z));
-  const back = dirOf(toF - 0.42, -108);
+  const back = dirOf(toF - 0.45, -96);
   const look = { x: (frigate.x - p.x) * 0.42, z: (frigate.z - p.z) * 0.42 };
   const sol = aimSolution(world, p, { x: frigate.x, z: frigate.z }, 'starboard');
   finish(ctx, () => {
     view.sync(world.time, 0);
-    view.rig.place(p.x + back.x, 44, p.z + back.z, p.x + look.x, 6, p.z + look.z);
+    view.rig.place(p.x + back.x, 40, p.z + back.z, p.x + look.x, 9, p.z + look.z);
     view.arcs.update(world.time, sol.arcs, null);
     hud.show(true);
     hud.draw(view, 1);

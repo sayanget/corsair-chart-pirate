@@ -158,7 +158,7 @@ export function createEffects(scene, rng) {
       smoke.spawn({ x: x + R(-5, 5), y, z: z + R(-5, 5), vx: R(-2, 2), vy: R(6, 10), vz: R(-2, 2), life: R(14, 20), size0: 30, size1: 140, alpha: 0.5, color: [0.45, 0.4, 0.38], windK: 0.25, drag: 0.2 });
     },
     wake(x, z, dx, dz, w) {
-      smoke.spawn({ x: x + dz * w * R(-0.5, 0.5), y: 0.6, z: z - dx * w * R(-0.5, 0.5), vx: 0, vy: 0, vz: 0, life: R(3, 5), size0: R(4, 6), size1: R(12, 18), alpha: 0.55, color: [0.94, 0.97, 0.96], windK: 0, drag: 0 });
+      smoke.spawn({ x: x + dz * w * R(-0.5, 0.5), y: 0.6, z: z - dx * w * R(-0.5, 0.5), vx: 0, vy: 0, vz: 0, life: R(3, 5), size0: R(3, 4.5), size1: R(9, 13), alpha: 0.4, color: [0.94, 0.97, 0.96], windK: 0, drag: 0 });
     },
     bowSpray(x, z, sx, sz, v) {
       for (const s of [1, -1]) {

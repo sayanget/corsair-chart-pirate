@@ -13,6 +13,7 @@
 }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; font-family: var(--body); color: var(--ink); }
 #sea { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(30,15,5,0.38) 100%); }
 .hidden { display: none !important; }
 .muted { color: var(--ink2); }
 .center { text-align: center; }
@@ -93,10 +94,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; fon
 .sailset span.on { background: var(--sea); color: #f3ecd8; border-color: var(--sea); }
 
 #prompt { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); font-family: var(--title); font-size: 24px; color: #fff4d8; text-shadow: 0 2px 4px #000, 0 0 12px rgba(0, 0, 0, 0.7); white-space: nowrap; }
-#banner { position: absolute; left: 50%; top: 61%; transform: translateX(-50%); font-family: var(--title); font-size: 66px; color: #ffe3a0; letter-spacing: 3px; text-shadow: 0 3px 0 #6b1c10, 0 6px 14px rgba(0, 0, 0, 0.7); white-space: nowrap; pointer-events: none; opacity: 0; }
+#banner { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); font-family: var(--title); font-size: 60px; line-height: 1; color: #ffe3a0; letter-spacing: 3px; text-shadow: 0 3px 0 #6b1c10, 0 6px 14px rgba(0, 0, 0, 0.7); white-space: nowrap; pointer-events: none; opacity: 0; }
 #banner.show { animation: bannerPop 1.8s ease-out forwards; }
 #banner.hold { opacity: 1; }
-#banner small { display: block; font-size: 24px; letter-spacing: 1px; color: #fff3dc; text-align: center; text-shadow: 0 2px 4px #000; }
+#banner small { display: block; font-size: 21px; margin-top: 2px; letter-spacing: 1px; color: #fff3dc; text-align: center; text-shadow: 0 2px 4px #000; }
 @keyframes bannerPop { 0% { opacity: 0; transform: translateX(-50%) scale(1.5); } 12% { opacity: 1; transform: translateX(-50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
 
 #log { position: absolute; left: 14px; bottom: 14px; width: 330px; font-size: 15px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }

@@ -16,7 +16,18 @@ export function createCameraRig(camera) {
     z: 0,
     snap: true,
   };
-  rig.update = (dt, ship, control = { drag: 0, wheel: 0 }) => {
+  rig.update = (dt, ship, control = { drag: 0, wheel: 0 }, focus = null) => {
+    // In a fight, swing the view toward the enemy's side and draw back so a broadside target
+    // abeam stays on screen; ease back astern when the sea is clear.
+    let combatYaw = 0;
+    let combatPull = 0;
+    if (focus) {
+      const rel = angleDiff(ship.heading, Math.atan2(focus.x - ship.x, -(focus.z - ship.z)));
+      combatYaw = clamp(rel * 0.55, -0.85, 0.85);
+      combatPull = 1;
+    }
+    rig.combatYaw = (rig.combatYaw ?? 0) + (combatYaw - (rig.combatYaw ?? 0)) * (1 - Math.exp(-1.6 * dt));
+    rig.combatPull = (rig.combatPull ?? 0) + (combatPull - (rig.combatPull ?? 0)) * (1 - Math.exp(-1.2 * dt));
     rig.orbit = wrapAngle(rig.orbit - control.drag * 0.006);
     rig.zoom = clamp(rig.zoom * (1 + control.wheel * 0.08), 0.55, 2.2);
     if (control.drag === 0) rig.orbit *= Math.exp(-0.15 * dt); // drifts back astern
@@ -26,9 +37,9 @@ export function createCameraRig(camera) {
     rig.x += (ship.x - rig.x) * (rig.snap ? 1 : 1 - Math.exp(-8 * dt));
     rig.z += (ship.z - rig.z) * (rig.snap ? 1 : 1 - Math.exp(-8 * dt));
     rig.snap = false;
-    const yaw = rig.yaw + rig.orbit;
-    const dist = (88 + rig.lift * 120) * rig.zoom;
-    const height = (34 + rig.lift * 190) * rig.zoom;
+    const yaw = rig.yaw + rig.orbit + rig.combatYaw;
+    const dist = (100 + rig.combatPull * 40 + rig.lift * 120) * rig.zoom;
+    const height = (38 + rig.combatPull * 16 + rig.lift * 190) * rig.zoom;
     const fx = Math.sin(yaw);
     const fz = -Math.cos(yaw);
     camera.position.set(rig.x - fx * dist, height, rig.z - fz * dist);

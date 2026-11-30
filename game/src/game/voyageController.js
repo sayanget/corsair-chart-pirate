@@ -52,9 +52,31 @@ export function runVoyage({ world, view, hud, sound, startAtSea }) {
   }
   setMode(mode);
 
+  // A hidden tab pauses the voyage rather than letting a fight run on unseen.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && mode === 'sea') setMode('paused');
+  });
+
   const firstGesture = () => sound.start();
   window.addEventListener('keydown', firstGesture);
   window.addEventListener('mousedown', firstGesture);
+
+  /** The nearest ship close enough to fight (hostile ones first), for the combat camera. */
+  function combatFocus() {
+    const p = world.player;
+    let best = null;
+    let bestD = 330;
+    for (const s of world.ships) {
+      if (s === p || !s.alive || s.sinking > 0) continue;
+      // Fighting ships draw the eye from farther than peaceful ones.
+      const d = Math.hypot(s.x - p.x, s.z - p.z) * (s.hostile || s.struck ? 1 : 1.4);
+      if (d < bestD) {
+        best = s;
+        bestD = d;
+      }
+    }
+    return best;
+  }
 
   function aimPoint() {
     if (!input.mouse.moved) return null;
@@ -121,7 +143,10 @@ export function runVoyage({ world, view, hud, sound, startAtSea }) {
     handleActions();
     const cam = input.takeCamera();
     const running = mode === 'sea' || mode === 'title' || mode === 'over';
-    if (running) {
+    if (mode === 'title') {
+      // Behind the title the sea rolls on but the Magpie waits at her mooring.
+      world.time += dt;
+    } else if (running) {
       acc += dt;
       while (acc >= STEP) {
         const helm = mode === 'sea' ? input.helm() : 0;
@@ -137,7 +162,7 @@ export function runVoyage({ world, view, hud, sound, startAtSea }) {
       const a = p.heading + 2.2 + Math.sin(titleAngle) * 0.5;
       view.rig.place(p.x + Math.sin(a) * 95, 26, p.z - Math.cos(a) * 95, p.x, 22, p.z);
     } else {
-      view.rig.update(dt, p, cam);
+      view.rig.update(dt, p, cam, mode === 'sea' ? combatFocus() : null);
     }
     if (mode === 'sea') {
       const sol = aimSolution(world, p, aimPoint(), preferredSide);
