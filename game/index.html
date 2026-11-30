@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corsair Chart — Wind, Powder &amp; Plunder in the Ember Shoals</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="sea" aria-label="Corsair Chart: sail the Ember Shoals, trade, fight and plunder"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="labels"></div>
+  <section id="captain" class="panel">
+    <div class="ship-name" id="capShip">The Magpie's Wager</div>
+    <div class="cap-row"><span class="coin"></span><b id="capGold">600</b><span class="muted"> / <span id="capGoal">10,000</span> doubloons</span></div>
+    <div class="bar goal"><i id="capGoalBar"></i></div>
+    <div class="cap-row small"><span>Infamy</span><span id="capInfamy" class="stars"></span><span class="muted" id="capCharted"></span></div>
+  </section>
+  <section id="crewCargo" class="panel"></section>
+  <section id="chartBox" class="panel">
+    <div class="panel-title">Chart of the Ember Shoals</div>
+    <canvas id="chartCanvas" width="232" height="232"></canvas>
+  </section>
+  <section id="roseBox" class="panel">
+    <canvas id="roseCanvas" width="160" height="160"></canvas>
+    <div id="roseText"></div>
+  </section>
+  <section id="shipBars" class="panel"></section>
+  <div id="prompt"></div>
+  <div id="banner"></div>
+  <div id="log"></div>
+</div>
+
+<div id="title" class="screen">
+  <div class="title-block">
+    <div class="title-small">A tale of wind, powder &amp; plunder</div>
+    <h1>Corsair Chart</h1>
+    <div class="title-sub">The Ember Shoals await, Captain</div>
+  </div>
+  <div class="title-card panel">
+    <div class="panel-title">Ship's Articles</div>
+    <p>Sail <b>The Magpie's Wager</b> through nine islands. Trade between ports, plunder Ledger fluyts, outfight Varn frigates and Raven sloops, chart every coast and raise the Drowned Hoard. Hold <b>10,000 doubloons</b> to buy the Lantern Charter.</p>
+    <div class="keys">
+      <span><kbd>A</kbd><kbd>D</kbd> helm</span>
+      <span><kbd>W</kbd><kbd>S</kbd> more / less sail</span>
+      <span><kbd>Q</kbd> port broadside</span>
+      <span><kbd>E</kbd> starboard broadside</span>
+      <span><kbd>Mouse</kbd> aim, <kbd>Click</kbd> fire that side</span>
+      <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> round / chain / grape</span>
+      <span><kbd>F</kbd> dock, board, dive</span>
+      <span><kbd>M</kbd> chart <kbd>C</kbd> camera</span>
+      <span><kbd>Right-drag</kbd> look <kbd>Wheel</kbd> zoom</span>
+      <span><kbd>P</kbd> pause <kbd>H</kbd> help</span>
+    </div>
+    <div class="start-hint">Press <kbd>Enter</kbd> or click to set sail</div>
+  </div>
+</div>
+
+<div id="port" class="screen hidden"></div>
+<div id="fullChart" class="screen hidden">
+  <div class="panel chart-sheet">
+    <div class="panel-title">The Ember Shoals — Captain's Chart</div>
+    <canvas id="fullChartCanvas" width="680" height="680"></canvas>
+    <div class="muted center">M or Esc to close</div>
+  </div>
+</div>
+<div id="overlay" class="screen hidden"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

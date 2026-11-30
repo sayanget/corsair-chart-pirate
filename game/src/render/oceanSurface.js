@@ -1,0 +1,158 @@
+// The sea's look: a moving grid displaced by the swell near the camera and a flat skirt out to the
+// horizon. Deep teal in the troughs, turquoise on the crests and in the shallows around every
+// island, rolling foam on wave tops and in a ring of surf on each shore, warm sun glitter and the
+// sky reflected at grazing angles, all fading into the golden haze of the horizon.
+import * as THREE from '../../vendor/three.module.min.js';
+import { PALETTE } from '../core/config.js';
+import { NOISE_GLSL, SWELL_GLSL } from './waveShaderChunk.js';
+
+const MAX_ISLES = 12;
+
+const VERT = `
+uniform float uTime;
+uniform float uWaveScale;
+uniform vec3 uCenter;
+varying vec3 vWorld;
+varying vec3 vNormal;
+varying float vHeight;
+${SWELL_GLSL}
+void main() {
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  float fade = uWaveScale * (1.0 - smoothstep(650.0, 1100.0, length(wp.xz - uCenter.xz)));
+  vec3 n;
+  vec3 disp = swellDisplace(wp.xz, uTime, fade, n);
+  wp.xyz += disp;
+  vWorld = wp.xyz;
+  vNormal = n;
+  vHeight = disp.y;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+const FRAG = `
+uniform float uTime;
+uniform vec3 uSunDir;
+uniform vec3 uDeep;
+uniform vec3 uMid;
+uniform vec3 uShallow;
+uniform vec3 uFoam;
+uniform vec3 uSkyZenith;
+uniform vec3 uSkyHorizon;
+uniform vec3 uSun;
+uniform vec3 uFog;
+uniform float uFogNear;
+uniform float uFogFar;
+uniform vec4 uIsles[${MAX_ISLES}];
+varying vec3 vWorld;
+varying vec3 vNormal;
+varying float vHeight;
+${NOISE_GLSL}
+void main() {
+  vec2 p = vWorld.xz;
+  float t = uTime;
+  // Ripples: two scrolling noise layers bend the normal.
+  float e = 1.5;
+  float r1 = fbm(p * 0.045 + vec2(t * 0.03, t * 0.02));
+  float r1x = fbm((p + vec2(e, 0.0)) * 0.045 + vec2(t * 0.03, t * 0.02));
+  float r1z = fbm((p + vec2(0.0, e)) * 0.045 + vec2(t * 0.03, t * 0.02));
+  vec3 n = normalize(vNormal + vec3(r1 - r1x, 0.0, r1 - r1z) * 0.7);
+  vec3 toCam = cameraPosition - vWorld;
+  float dist = length(toCam);
+  vec3 v = toCam / dist;
+
+  // Body colour: troughs deep, crests lit through.
+  float crest = smoothstep(-1.3, 1.6, vHeight + (r1 - 0.5) * 0.8);
+  vec3 col = mix(uDeep, uMid, crest);
+  float sss = pow(max(dot(-v, uSunDir) * 0.5 + 0.5, 0.0), 3.0) * crest;
+  col += uShallow * sss * 0.35;
+
+  // Shallows and surf around every island.
+  float shallow = 0.0;
+  float surf = 0.0;
+  for (int i = 0; i < ${MAX_ISLES}; i++) {
+    vec4 isle = uIsles[i];
+    if (isle.z <= 0.0) continue;
+    float d = length(p - isle.xy) - isle.z;
+    shallow = max(shallow, 1.0 - smoothstep(-20.0, 170.0, d));
+    float band = 1.0 - smoothstep(0.0, 26.0, abs(d - 6.0 - sin(t * 0.8 + d * 0.15) * 4.0));
+    surf = max(surf, band);
+  }
+  col = mix(col, uShallow, shallow * 0.8);
+  col = mix(col, uShallow * 1.25, shallow * shallow * 0.35);
+
+  // Foam: lace on the crests (ridged noise), solid white on the highest, and the surf ring.
+  float fn = fbm(p * 0.09 + vec2(-t * 0.05, t * 0.04));
+  float lace = 1.0 - smoothstep(0.0, 0.022, abs(fbm(p * 0.06 + vec2(t * 0.015, -t * 0.01)) - 0.5));
+  float foam = lace * smoothstep(-0.2, 1.4, vHeight) * 0.55;
+  foam = max(foam, smoothstep(2.0, 2.4, vHeight + fn * 0.6) * smoothstep(0.45, 0.6, fbm(p * 0.25)));
+  foam = max(foam, surf * smoothstep(0.35, 0.65, fn + 0.15));
+  // Sky reflection at grazing angles.
+  vec3 refl = reflect(-v, n);
+  vec3 sky = mix(uSkyHorizon, uSkyZenith, pow(clamp(refl.y, 0.0, 1.0), 0.6));
+  float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
+  col = mix(col, sky, clamp(fres, 0.0, 0.5));
+
+  // Sun glitter: a tight hot core and a broad warm sheen.
+  float sd = max(dot(refl, uSunDir), 0.0);
+  col += uSun * (pow(sd, 400.0) * 6.0 + pow(sd, 40.0) * 0.35);
+  col = mix(col, uFoam, foam * 0.92);
+
+  // Haze toward the horizon.
+  float fog = smoothstep(uFogNear, uFogFar, dist);
+  col = mix(col, uFog, fog);
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+export function createOcean(scene, isles, sunDir) {
+  const islesU = [];
+  for (let i = 0; i < MAX_ISLES; i += 1) {
+    const isle = isles[i];
+    islesU.push(isle ? new THREE.Vector4(isle.x, isle.z, isle.r * 1.02, 0) : new THREE.Vector4(0, 0, 0, 0));
+  }
+  const uniforms = {
+    uTime: { value: 0 },
+    uWaveScale: { value: 1 },
+    uCenter: { value: new THREE.Vector3() },
+    uSunDir: { value: sunDir.clone() },
+    uDeep: { value: new THREE.Color(PALETTE.seaDeep) },
+    uMid: { value: new THREE.Color(PALETTE.seaMid) },
+    uShallow: { value: new THREE.Color(PALETTE.seaShallow) },
+    uFoam: { value: new THREE.Color(PALETTE.foam) },
+    uSkyZenith: { value: new THREE.Color(PALETTE.skyZenith) },
+    uSkyHorizon: { value: new THREE.Color(PALETTE.skyHorizon) },
+    uSun: { value: new THREE.Color(PALETTE.sunGlow) },
+    uFog: { value: new THREE.Color(PALETTE.fog) },
+    uFogNear: { value: 700 },
+    uFogFar: { value: 3600 },
+    uIsles: { value: islesU },
+  };
+  const near = new THREE.Mesh(
+    new THREE.PlaneGeometry(2400, 2400, 260, 260).rotateX(-Math.PI / 2),
+    new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG }),
+  );
+  near.frustumCulled = false;
+  const farUniforms = { ...uniforms, uWaveScale: { value: 0 } };
+  const far = new THREE.Mesh(
+    new THREE.RingGeometry(1080, 14000, 96, 4).rotateX(-Math.PI / 2),
+    new THREE.ShaderMaterial({ uniforms: farUniforms, vertexShader: VERT, fragmentShader: FRAG }),
+  );
+  far.position.y = -0.4;
+  far.frustumCulled = false;
+  scene.add(near, far);
+  return {
+    uniforms,
+    /** Follow the camera (snapped to the grid so the waves never swim) and advance time. */
+    update(time, cx, cz) {
+      const snap = 2400 / 260;
+      const sx = Math.round(cx / snap) * snap;
+      const sz = Math.round(cz / snap) * snap;
+      near.position.set(sx, 0, sz);
+      far.position.set(cx, -0.4, cz);
+      uniforms.uTime.value = time;
+      uniforms.uCenter.value.set(cx, 0, cz);
+    },
+  };
+}
