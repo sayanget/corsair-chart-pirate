@@ -125,8 +125,8 @@ export function createOcean(scene, isles, sunDir) {
     uSkyHorizon: { value: new THREE.Color(PALETTE.skyHorizon) },
     uSun: { value: new THREE.Color(PALETTE.sunGlow) },
     uFog: { value: new THREE.Color(PALETTE.fog) },
-    uFogNear: { value: 700 },
-    uFogFar: { value: 3600 },
+    uFogNear: { value: 900 },
+    uFogFar: { value: 5200 },
     uIsles: { value: islesU },
   };
   const near = new THREE.Mesh(

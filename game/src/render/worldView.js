@@ -37,7 +37,13 @@ export function createWorldView(canvas, world) {
     const sp = Math.hypot(b.vx, b.vz) || 1;
     fx.gunSmoke(b.x, b.y, b.z, b.vx / sp, b.vz / sp);
   });
-  ev.on('hit', (h) => fx.hit(h.x, h.y, h.z));
+  ev.on('hit', (h) => {
+    fx.hit(h.x, h.y, h.z);
+    if (h.ship === world.player) rig.kick(0.45);
+  });
+  ev.on('broadside', ({ ship }) => {
+    if (ship === world.player) rig.kick(0.7);
+  });
   ev.on('splash', (s) => fx.splash(s.x, s.z));
 
   function modelFor(ship) {

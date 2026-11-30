@@ -13,6 +13,8 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: print('PAGEERROR', e))
     pg.goto('http://127.0.0.1:8765/' + url)
     pg.wait_for_function('window.__ready === true || window.__shotReady === true', timeout=60000)
+    if len(sys.argv) > 4:
+        print(pg.evaluate(sys.argv[4]))
     pg.screenshot(path=out)
     b.close()
 srv.shutdown()

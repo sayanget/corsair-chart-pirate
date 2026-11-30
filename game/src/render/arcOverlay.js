@@ -39,20 +39,25 @@ void main() {
   float r = vPolar.x;
   float side = abs(vPolar.y);
   bool loaded = uProgress >= 1.0;
-  vec3 col = loaded ? uReady : uReload;
   float filled = step(r, uProgress);
-  float fill = mix(0.16, 0.42, r) * (loaded ? 1.0 : mix(0.4, 1.0, filled));
-  float edge = smoothstep(0.93, 0.995, side) + smoothstep(0.965, 0.995, r) * 1.2 + smoothstep(0.05, 0.0, r) * 0.6;
+  // Fill: gold where the guns are ready, ember-red beyond the reload sweep.
+  vec3 fillCol = loaded ? uReady : mix(uReload, uReady, filled * 0.6);
+  float fill = mix(0.24, 0.55, r) * (loaded ? 1.0 : mix(0.55, 1.0, filled));
+  // Edges always burn gold so the fan reads at a glance; a soft glow hugs them.
+  float edgeCore = smoothstep(0.9, 0.97, side) + smoothstep(0.95, 0.985, r) + smoothstep(0.05, 0.0, r) * 0.6;
+  float edgeGlow = smoothstep(0.8, 1.0, side) * 0.35 + smoothstep(0.88, 1.0, r) * 0.35;
   float rings = 0.0;
   for (int i = 1; i < 4; i++) {
     float rr = float(i) / 4.0;
-    float dash = step(0.5, fract(vPolar.y * 9.0 - uTime * 0.6));
-    rings += smoothstep(0.012, 0.0, abs(r - rr)) * dash * 0.8;
+    float dash = step(0.45, fract(vPolar.y * 9.0 - uTime * 0.6));
+    rings += smoothstep(0.014, 0.0, abs(r - rr)) * dash;
   }
-  float sweep = loaded ? 0.0 : smoothstep(0.03, 0.0, abs(r - uProgress)) * 1.4;
+  float sweep = loaded ? 0.0 : smoothstep(0.035, 0.0, abs(r - uProgress)) * 1.5;
   float pulse = loaded ? 0.85 + 0.15 * sin(uTime * 5.0) : 1.0;
-  float a = (fill + (edge * 0.85 + rings * 0.5 + sweep) * uStrength) * uStrength * pulse;
-  gl_FragColor = vec4(col * (1.0 + edge * 0.5), clamp(a, 0.0, 0.95));
+  vec3 col = mix(fillCol, vec3(1.0, 0.82, 0.25), clamp(edgeCore, 0.0, 1.0) * 0.85);
+  col = mix(col, uReady * 1.3, clamp(rings + sweep, 0.0, 1.0) * 0.5);
+  float a = fill * uStrength + (edgeCore * 0.95 + edgeGlow + rings * 0.55 + sweep) * uStrength * uStrength;
+  gl_FragColor = vec4(col, clamp(a * pulse, 0.0, 0.95));
   #include <colorspace_fragment>
 }
 `;

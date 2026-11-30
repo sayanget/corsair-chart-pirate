@@ -35,6 +35,6 @@ export const PALETTE = {
   jungle: 0x2f6e2d,
   rock: 0x8c7d6a,
   roof: 0xb4442c,
-  arcReady: 0xffb43c,
-  arcReload: 0xff5a3c,
+  arcReady: 0xffb020,
+  arcReload: 0xff4a12,
 };

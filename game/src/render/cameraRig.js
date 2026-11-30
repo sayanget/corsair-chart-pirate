@@ -10,6 +10,8 @@ export function createCameraRig(camera) {
     zoom: 1,
     tactical: false,
     lift: 0,
+    shake: 0,
+    shakeT: 0,
     x: 0,
     z: 0,
     snap: true,
@@ -31,6 +33,19 @@ export function createCameraRig(camera) {
     const fz = -Math.cos(yaw);
     camera.position.set(rig.x - fx * dist, height, rig.z - fz * dist);
     camera.lookAt(rig.x + fx * 30, 8, rig.z + fz * 30);
+    // Gun recoil and hits shake the view for a heartbeat (cannon fire with weight behind it).
+    if (rig.shake > 0.001) {
+      rig.shakeT += dt * 60;
+      const k = rig.shake * rig.shake;
+      camera.position.x += Math.sin(rig.shakeT * 1.7) * k * 2.2;
+      camera.position.y += Math.sin(rig.shakeT * 2.3 + 1) * k * 1.6;
+      camera.rotation.z += Math.sin(rig.shakeT * 1.3 + 2) * k * 0.012;
+      rig.shake = Math.max(0, rig.shake - dt * 1.8);
+    }
+  };
+  /** Kick the camera (0..1). */
+  rig.kick = (amount) => {
+    rig.shake = Math.min(1, rig.shake + amount);
   };
   /** Place the camera exactly (screenshot staging). */
   rig.place = (x, y, z, lx, ly, lz) => {

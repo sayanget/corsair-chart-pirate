@@ -120,13 +120,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; fon
 
 /* Screens */
 .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
-#title { flex-direction: column; justify-content: space-between; padding: 6vh 0 5vh; box-sizing: border-box; background: linear-gradient(rgba(10, 30, 50, 0.15), rgba(10, 20, 30, 0) 40%, rgba(10, 20, 30, 0.35)); }
-.title-block { text-align: center; }
-.title-block h1 { font-family: var(--title); font-size: 128px; margin: 0; line-height: 0.95; color: #ffe7b0; letter-spacing: 4px; text-shadow: 0 4px 0 #6b1c10, 0 8px 24px rgba(0, 0, 0, 0.6); font-weight: normal; }
+#title { flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 5vh 0 4vh 4vw; box-sizing: border-box; background: linear-gradient(rgba(10, 30, 50, 0.15), rgba(10, 20, 30, 0) 40%, rgba(10, 20, 30, 0.35)); }
+.title-block { text-align: left; }
+.title-block h1 { font-family: var(--title); font-size: 120px; margin: 0; line-height: 0.95; color: #ffe7b0; letter-spacing: 4px; text-shadow: 0 4px 0 #6b1c10, 0 8px 24px rgba(0, 0, 0, 0.6); font-weight: normal; }
 .title-small, .title-sub { font-family: var(--title); font-size: 28px; color: #fff4dc; text-shadow: 0 2px 6px #000; letter-spacing: 2px; }
-.title-card { position: static; width: 720px; font-size: 17px; }
+.title-card { position: static; width: 600px; font-size: 16px; }
 .title-card p { margin: 4px 0 8px; line-height: 1.3; }
-.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 18px; font-size: 15.5px; }
+.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; font-size: 14.5px; }
 kbd { display: inline-block; min-width: 16px; padding: 0 5px; margin-right: 3px; border: 1px solid #5a3a1e; border-bottom-width: 3px; border-radius: 4px; background: #fbf2dc; font-family: Georgia, serif; font-size: 13px; text-align: center; }
 .start-hint { margin-top: 10px; text-align: center; font-family: var(--title); font-size: 24px; color: var(--red); animation: blink 1.6s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: 0.45; } }
@@ -141,7 +141,7 @@ kbd { display: inline-block; min-width: 16px; padding: 0 5px; margin-right: 3px;
 #port button.small { font-size: 14px; padding: 1px 8px; }
 #port button:disabled { opacity: 0.4; cursor: default; }
 
-#port { background: rgba(8, 18, 28, 0.45); }
+#port { background: rgba(8, 18, 28, 0.18); }
 .port-sheet { width: 790px; font-size: 16px; position: absolute !important; right: 26px; top: 50%; transform: translateY(-50%); }
 .port-sheet h2 { font-family: var(--title); font-size: 40px; color: var(--red); margin: 0; text-align: center; font-weight: normal; line-height: 1; }
 .port-sheet .tagline { text-align: center; color: var(--ink2); margin-bottom: 6px; }

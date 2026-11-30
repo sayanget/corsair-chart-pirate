@@ -39,7 +39,7 @@ export function aimSolution(world, ship, aim, preferredSide) {
     arcs[s] = {
       x: ship.x, z: ship.z, ...sec,
       progress: left <= 0 ? 1 : 1 - left / ship.reloadTime[s],
-      strength: s === side ? 1 : 0.3,
+      strength: s === side ? 1 : 0.22,
     };
   }
   let trajectories = null;

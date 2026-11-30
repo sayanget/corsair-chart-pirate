@@ -13,6 +13,15 @@ import { logLine } from '../game/gameState.js';
 import { createPortScreen } from '../ui/portScreen.js';
 import { createScreens } from '../ui/screens.js';
 
+/** The bearing that looks away from the low sun, so sails and coasts are lit from behind the lens. */
+const LIT_BEARING = 2.52;
+
+/** Put the camera `back` units behind (x, z) on a lit bearing (plus `yaw`), `up` high, looking at (x, ly, z). */
+function litView(view, x, z, back, up, ly, yaw = 0) {
+  const b = LIT_BEARING + yaw;
+  view.rig.place(x - Math.sin(b) * back, up, z + Math.cos(b) * back, x, ly, z);
+}
+
 const dirOf = (h, d) => {
   const f = forwardOf(h);
   return { x: f.x * d, z: f.z * d };
@@ -92,29 +101,30 @@ function broadsideScene(ctx) {
   frigate.hostile = true;
   frigate.seen = true;
   frigate.hull = frigate.hullMax * 0.78;
-  const so = dirOf(h + Math.PI / 2 - 0.62, 640);
+  const so = dirOf(h + 2.0, 650);
   const sloop = spawnShip(world, 'pirate', p.x + so.x, p.z + so.z, wrapAngle(h + 2.6), world.rng);
   sloop.hostile = true;
   sloop.seen = true;
-  const mo = dirOf(h + 0.45, 1100);
+  const mo = dirOf(h + 0.4, 1100);
   spawnShip(world, 'merchant', p.x + mo.x, p.z + mo.z, wrapAngle(h - 1.2), world.rng).seen = true;
   step(world, 2.0);
-  // The frigate opened first: her shot is falling short around the Magpie.
-  fireBroadside(world, frigate, 'port', p.x, p.z, world.rng);
-  step(world, 0.85);
+  // The frigate opens first; her shot falls short between the ships in white columns.
+  fireBroadside(world, frigate, 'port', p.x + (frigate.x - p.x) * 0.42, p.z + (frigate.z - p.z) * 0.42, world.rng);
+  step(world, 0.25);
   fireBroadside(world, p, 'starboard', frigate.x, frigate.z, world.rng);
   step(world, 0.62);
   logLine(world, `Sail ho! ${frigate.name} (Navy Frigate)`, 'bad');
   logLine(world, `Sail ho! ${sloop.name} (Raven Sloop)`, 'bad');
   logLine(world, 'Starboard battery: fire as she bears!', 'good');
+  world.log.splice(0, world.log.length - 3);
   // Frame from the Magpie's port quarter, looking across her deck down the arc to the frigate.
   const toF = Math.atan2(frigate.x - p.x, -(frigate.z - p.z));
-  const back = dirOf(toF - 0.42, -125);
+  const back = dirOf(toF - 0.42, -108);
   const look = { x: (frigate.x - p.x) * 0.42, z: (frigate.z - p.z) * 0.42 };
   const sol = aimSolution(world, p, { x: frigate.x, z: frigate.z }, 'starboard');
   finish(ctx, () => {
     view.sync(world.time, 0);
-    view.rig.place(p.x + back.x, 50, p.z + back.z, p.x + look.x, 6, p.z + look.z);
+    view.rig.place(p.x + back.x, 44, p.z + back.z, p.x + look.x, 6, p.z + look.z);
     view.arcs.update(world.time, sol.arcs, null);
     hud.show(true);
     hud.draw(view, 1);
@@ -129,7 +139,7 @@ function boardingScene(ctx) {
   const p = world.player;
   seasonedCaptain(world);
   exploreRoute(world, [[0, 300], [700, 700], [1300, 500], [1200, 1300], [400, 1500], [-400, 1300]]);
-  const h = 2.6;
+  const h = 0.95;
   p.x = 520;
   p.z = 900;
   p.heading = h;
@@ -150,7 +160,7 @@ function boardingScene(ctx) {
   prize.fire = 0.8;
   prize.speed = 3;
   prize.seen = true;
-  const no = dirOf(h + 1.9, 700);
+  const no = dirOf(LIT_BEARING - 0.42, 620);
   const navy = spawnShip(world, 'navy', p.x + no.x, p.z + no.z, wrapAngle(h - 1.2), world.rng);
   navy.hostile = true;
   navy.seen = true;
@@ -158,11 +168,10 @@ function boardingScene(ctx) {
   logLine(world, 'Chain shot brings down her main topsail!', 'good');
   logLine(world, 'Saffron Purse strikes her colours! Close and press F to board', 'good');
   logLine(world, `Sail ho! ${navy.name} (Navy Frigate)`, 'bad');
+  world.log.splice(0, world.log.length - 3);
   finish(ctx, () => {
     view.sync(world.time, 0);
-    const toPrize = h + Math.PI / 2;
-    const b = dirOf(toPrize - 0.75, -105);
-    view.rig.place(p.x + b.x, 52, p.z + b.z, p.x + off.x * 0.6 + no.x * 0.12, 4, p.z + off.z * 0.6 + no.z * 0.12);
+    litView(view, p.x + off.x * 0.5, p.z + off.z * 0.5, 150, 64, 8, -0.15);
     const sol = aimSolution(world, p, { x: prize.x, z: prize.z }, 'starboard');
     view.arcs.update(world.time, sol.arcs, null);
     hud.show(true);
@@ -172,13 +181,18 @@ function boardingScene(ctx) {
   });
 }
 
-/** Moored under Cindercove's smoking volcano, at the market. */
+/** Moored at the quay of a sunlit port, at the market. */
 function portScene(ctx) {
   const { world, view } = ctx;
   const p = world.player;
   seasonedCaptain(world);
-  exploreRoute(world, [[0, 300], [800, 200], [1400, 300]]);
-  const isle = world.isles.find((i) => i.name === 'Cindercove');
+  exploreRoute(world, [[0, 300], [800, 200], [1400, 300], [-1400, 800]]);
+  // The port whose quay faces the sun shows its town lit.
+  const sunward = LIT_BEARING - Math.PI;
+  const ports = world.isles.filter((i) => i.port);
+  const face = (i) => Math.cos(i.port.angle - sunward);
+  const isle = ports.reduce((a, b) => (face(b) > face(a) ? b : a));
+  isle.discovered = true;
   p.x = isle.port.x;
   p.z = isle.port.z;
   p.heading = wrapAngle(isle.port.angle + Math.PI / 2);
@@ -193,12 +207,11 @@ function portScene(ctx) {
   port.open(isle);
   finish(ctx, () => {
     view.sync(world.time, 0);
-    const a = isle.port.angle;
-    const out = { x: Math.sin(a), z: -Math.cos(a) };
-    // Stand off the quay, the Magpie in the foreground and the town and volcano behind her.
-    const cx = p.x + out.x * 150 - out.z * 70;
-    const cz = p.z + out.z * 150 + out.x * 70;
-    view.rig.place(cx, 34, cz, p.x - out.x * 60 - out.z * 120, 30, p.z - out.z * 60 + out.x * 120);
+    // The quay and the Magpie on the left third, beside the market sheet.
+    const b = LIT_BEARING + 0.55;
+    const tx = p.x + Math.sin(b + Math.PI / 2) * 150;
+    const tz = p.z - Math.cos(b + Math.PI / 2) * 150;
+    view.rig.place(p.x - Math.sin(b) * 250, 58, p.z + Math.cos(b) * 250, tx, 20, tz);
     view.render(world.time);
   });
 }
@@ -228,26 +241,27 @@ function chartScene(ctx) {
   });
 }
 
-/** The title card: the Magpie standing out from Saltmarrow under full sail. */
+/** The title card: the Magpie under full sail off Cindercove's volcano, sun on her canvas. */
 function titleScene(ctx) {
   const { world, view } = ctx;
   const p = world.player;
-  const home = world.isles[0];
-  const a = home.port.angle;
-  p.x = home.port.x + Math.sin(a) * 200;
-  p.z = home.port.z - Math.cos(a) * 200;
-  p.heading = wrapAngle(a - 1.2);
+  const isle = world.isles.find((i) => i.volcano);
+  const sunward = LIT_BEARING - Math.PI;
+  p.x = isle.x + Math.sin(sunward) * (isle.r + 300);
+  p.z = isle.z - Math.cos(sunward) * (isle.r + 300);
+  p.heading = wrapAngle(sunward + 0.9);
   p.sail = 2;
   p.sailSet = 2;
   p.speed = 18;
-  world.wind.dir = wrapAngle(p.heading + 2.0);
-  const so = dirOf(p.heading + 0.5, 700);
-  spawnShip(world, 'pirate', p.x + so.x, p.z + so.z, wrapAngle(p.heading + 2.4), world.rng);
-  step(world, 2);
+  world.wind.dir = wrapAngle(p.heading + 2.2);
+  step(world, 1.5);
   finish(ctx, () => {
     view.sync(world.time, 0);
-    const c = dirOf(p.heading + 1.75, 105);
-    view.rig.place(p.x + c.x, 20, p.z + c.z, p.x - c.x * 0.4, 26, p.z - c.z * 0.4);
+    // The Magpie on the right half, beside the title and the articles on the left.
+    const b = LIT_BEARING + 0.35;
+    const lx = p.x + Math.sin(b - Math.PI / 2) * 60;
+    const lz = p.z - Math.cos(b - Math.PI / 2) * 60;
+    view.rig.place(p.x - Math.sin(b) * 110, 30, p.z + Math.cos(b) * 110, lx, 26, lz);
     view.render(world.time);
   });
 }

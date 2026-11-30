@@ -10,7 +10,7 @@ export function createStage(canvas) {
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(PALETTE.fog, 900, 3800);
+  scene.fog = new THREE.Fog(PALETTE.fog, 1300, 5200);
   const camera = new THREE.PerspectiveCamera(52, 1, 1, 20000);
 
   const sunDir = new THREE.Vector3(-0.55, 0.32, -0.77).normalize();

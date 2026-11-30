@@ -25,5 +25,5 @@ if (shot) {
   const sound = createSoundBoard();
   sound.attach(world);
   runVoyage({ world, view, hud, sound, startAtSea: params.get('start') === '1' });
-  window.__corsair = { world }; // read-only handle for automated play-tests
 }
+window.__corsair = { world, view }; // read-only handle for automated play-tests
