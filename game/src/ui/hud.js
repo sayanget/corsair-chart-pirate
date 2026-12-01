@@ -46,6 +46,9 @@ export function createHud(world) {
   ev.on('sinking', ({ ship }) => {
     if (ship !== world.player) banners.shout('SHE’S GOING DOWN!', ship.name);
   });
+  ev.on('mastDown', ({ ship }) => {
+    if (ship !== world.player) banners.shout('MAST AWAY!', `${ship.name}’s foremast goes by the board`);
+  });
 
   return {
     banners,

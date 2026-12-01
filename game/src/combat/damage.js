@@ -15,7 +15,21 @@ export function applyShotHit(world, ship, ball, rng) {
   if (rng.chance(0.6 * s.crew + 0.1)) ship.crew = Math.max(0, ship.crew - Math.ceil(BALL_CREW * s.crew * rng.range(0.5, 2.5)));
   const dealt = { hull: before.hull - ship.hull, sails: before.sails - ship.sails, crew: before.crew - ship.crew };
   ship.hitFlash = 1;
-  if (ship.hull < ship.hullMax * 0.45 && rng.chance(0.08)) ship.fire = Math.min(1, ship.fire + 0.5);
+  const hullFrac = ship.hull / ship.hullMax;
+  const sailFrac = ship.sails / ship.sailsMax;
+  const across = (ball.x - ship.x) * Math.cos(ship.heading) + (ball.z - ship.z) * Math.sin(ship.heading);
+  if (hullFrac < 0.64) {
+    if (!ship.listSide) ship.listSide = across >= 0 ? 1 : -1;
+    const severity = Math.min(1, (0.64 - hullFrac) / 0.34);
+    ship.listTarget = ship.listSide * (0.19 + 0.22 * severity);
+    ship.list = (ship.list || 0) + (ship.listTarget - (ship.list || 0)) * 0.65;
+  }
+  if (!ship.mastDown && sailFrac < 0.62 && (sailFrac < 0.48 || rng.chance(0.45))) {
+    ship.mastDown = 0.28;
+    ship.mastSide = ship.listSide || (across >= 0 ? 1 : -1);
+    world.events.emit('mastDown', { ship, x: ship.x, z: ship.z });
+  }
+  if (hullFrac < 0.55 && rng.chance(0.18)) ship.fire = Math.min(1, ship.fire + 0.5);
   if (ship.ai) ship.ai.provoked = true;
   checkCondition(world, ship);
   return dealt;
@@ -40,8 +54,20 @@ export function checkCondition(world, ship) {
   }
 }
 
-/** Burning and sinking over time. Returns true while the ship still exists. */
+/** Burning, listing, falling spars and sinking over time. Returns true while the ship still exists. */
 export function stepDamage(world, ship, dt) {
+  if (ship.listTarget !== undefined) {
+    if (ship.hull >= ship.hullMax * 0.68) ship.listTarget = 0;
+    const cur = ship.list || 0;
+    ship.list = cur + (ship.listTarget - cur) * Math.min(1, dt * 1.8);
+  }
+  if (ship.mastDown > 0) {
+    if (ship.sails >= ship.sailsMax * 0.82) {
+      ship.mastDown = 0;
+    } else if (ship.mastDown < 1) {
+      ship.mastDown = Math.min(1, ship.mastDown + dt * (1.55 + ship.mastDown * 1.8));
+    }
+  }
   if (ship.fire > 0) {
     ship.hull = Math.max(0, ship.hull - ship.fire * 1.6 * dt);
     ship.fire = Math.max(0, ship.fire - dt * 0.04 * (ship.crew / ship.crewMax + 0.3));

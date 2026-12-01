@@ -30,7 +30,7 @@ export function createWorldView(canvas, world) {
   const arcs = createArcOverlay(scene, world.isles);
   const rig = createCameraRig(camera, world.isles);
   const models = new Map();
-  const ballMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.4, metalness: 0.6 }), 400);
+  const ballMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.4, metalness: 0.6 }), 400);
   ballMesh.frustumCulled = false;
   scene.add(ballMesh);
   const tmp = new THREE.Object3D();
@@ -64,6 +64,11 @@ export function createWorldView(canvas, world) {
     fx.hit(h.x, h.y, h.z);
     if (h.ship === world.player) rig.kick(0.45);
   });
+  ev.on('mastDown', ({ ship }) => {
+    const f = forwardOf(ship.heading);
+    const u = ship.cls === 'frigate' ? 0.27 : 0.18;
+    fx.splinters(ship.x + f.x * ship.klass.length * u, 13, ship.z + f.z * ship.klass.length * u, 36);
+  });
   ev.on('broadside', ({ ship }) => {
     if (ship === world.player) rig.kick(0.7);
   });
@@ -83,26 +88,41 @@ export function createWorldView(canvas, world) {
 
   function poseShip(ship, m, time) {
     const sink = ship.sinking;
+    const list = ship.list || 0;
+    const md = ship.mastDown || 0;
+    const fall = md * md * (3 - 2 * md);
     m.group.position.set(ship.x, ship.bob.h - sink * sink * 0.32, ship.z);
     m.group.rotation.y = -ship.heading;
     m.body.rotation.set(
       ship.bob.pitch + sink * 0.05,
       0,
-      ship.bob.roll + ship.heel - ship.recoil * 0.06 + sink * 0.06,
+      ship.bob.roll + ship.heel - ship.recoil * 0.06 + list + sink * 0.06,
       'YXZ',
     );
+    if (m.foreMast) {
+      const side = ship.mastSide || -1;
+      m.foreMast.rotation.set(
+        (m.foreMast.userData.baseRake || 0) - fall * 0.72,
+        fall * side * 0.22,
+        side * fall * 0.82,
+        'YXZ',
+      );
+      if (m.foreRigging) m.foreRigging.visible = md < 0.12;
+      if (m.foreSplinter) m.foreSplinter.visible = md > 0.05;
+    }
     // Square yards brace round toward the wind; fore-and-aft sails belly to leeward.
     const rel = angleDiff(ship.heading, world.wind.dir);
     const brace = clamp(rel * 0.45, -0.6, 0.6);
     const furl = clamp(ship.sailSet / 2, 0.06, 1);
     for (const y of m.yards) {
+      const yf = y.mast === 0 && md > 0.1 ? furl * (1 - 0.16 * fall) : furl;
       y.pivot.rotation.y = -brace;
-      y.sail.scale.y = furl;
-      y.sail.scale.z = 0.3 + 0.7 * furl;
+      y.sail.scale.y = yf;
+      y.sail.scale.z = 0.3 + 0.7 * yf;
     }
     const lee = rel > 0 ? 1 : -1;
     for (const s of m.foreAft) {
-      s.visible = ship.sailSet > 0.35;
+      s.visible = ship.sailSet > 0.35 && !(s.userData.onFore && md > 0.12);
       s.scale.x = lee * (0.4 + 0.6 * furl);
     }
     m.flagPivot.visible = !ship.struck;
@@ -117,7 +137,13 @@ export function createWorldView(canvas, world) {
       fx.wake(ship.x - f.x * half, ship.z - f.z * half, f.x, f.z, ship.klass.beam);
       if (vr() < ship.speed / 40) fx.bowSpray(ship.x + f.x * half, ship.z + f.z * half, Math.cos(ship.heading), Math.sin(ship.heading), ship.speed);
     }
-    if (ship.fire > 0.05 || ship.sinking > 0) fx.fire(ship.x, 7 - ship.sinking * 0.5, ship.z, Math.max(ship.fire, ship.sinking > 0 ? 0.6 : 0));
+    if (ship.fire > 0.05 || ship.sinking > 0) {
+      const k = Math.max(ship.fire, ship.sinking > 0 ? 0.6 : 0);
+      fx.fire(ship.x, 7 - ship.sinking * 0.5, ship.z, k);
+      if (ship.fire > 0.85 && ship.sinking === 0) {
+        fx.fire(ship.x + f.x * half * 0.35, 9.5, ship.z + f.z * half * 0.35, ship.fire * 1.15);
+      }
+    }
   }
 
   return {
@@ -145,7 +171,11 @@ export function createWorldView(canvas, world) {
         emitClock -= 0.05;
         for (const ship of world.ships) if (ship.alive) emitShipEffects(ship, 0.05);
         for (const v of islands.vents) if (vr() < 0.3) fx.plume(v.x, v.y, v.z);
-        for (const b of world.balls) if (b.delay <= 0) fx.ballTrail(b.x, b.y, b.z);
+        for (const b of world.balls) {
+          if (b.delay > 0) continue;
+          fx.ballTrail(b.x, b.y, b.z);
+          fx.ballTrail(b.x - b.vx * 0.025, b.y - b.vy * 0.025, b.z - b.vz * 0.025);
+        }
       }
       let n = 0;
       for (const b of world.balls) {

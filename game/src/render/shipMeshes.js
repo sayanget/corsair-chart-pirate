@@ -130,18 +130,61 @@ export function buildShipModel(cls, faction) {
   castleBox(rig.castle, H.hull);
   if (rig.forecastle) castleBox(rig.forecastle, H.hull);
 
-  // Masts, tops and yards.
+  // Masts, tops and yards. The foremast (index 0) splits above a deck stump into its own group
+  // so combat damage can snap and topple it cleanly with its yards and sails.
   const mastTops = [];
-  for (const m of rig.masts) {
+  let foreMast = null;
+  let foreBreakH = 0;
+  let foreSplinter = null;
+  rig.masts.forEach((m, i) => {
     const z = -m.u * L;
     const y0 = deckHeight(m.u);
+    const rake = m.rake ?? 0;
+    mastTops.push(new THREE.Vector3(0, y0 + m.h, z + rake * m.h));
+    if (i === 0) {
+      foreBreakH = Math.min(8.5, m.h * 0.25);
+      const rBreak = 0.55 + (0.32 - 0.55) * (foreBreakH / m.h);
+      const stump = painted(new THREE.CylinderGeometry(rBreak, 0.55, foreBreakH, 6), spar);
+      placed(stump, 0, foreBreakH / 2, 0);
+      placed(stump, 0, y0, z, rake, 0, 0);
+      parts.push(stump);
+
+      foreMast = new THREE.Group();
+      foreMast.position.set(0, y0 + Math.cos(rake) * foreBreakH, z + Math.sin(rake) * foreBreakH);
+      foreMast.rotation.x = rake;
+      foreMast.userData.baseRake = rake;
+      body.add(foreMast);
+
+      const foreParts = [];
+      const upperH = m.h - foreBreakH;
+      const upper = painted(new THREE.CylinderGeometry(0.32, rBreak, upperH, 6), spar);
+      placed(upper, 0, upperH / 2, 0);
+      foreParts.push(upper);
+      if (m.yards.length) {
+        foreParts.push(placed(painted(new THREE.CylinderGeometry(1.4, 1.1, 0.8, 8), wood), 0, m.yards[0][0] + 1.2 - foreBreakH, 0));
+      }
+      foreMast.add(new THREE.Mesh(merged(foreParts), cachedMaterial('detail', () => flatMaterial())));
+
+      const spikes = [];
+      for (let s = 0; s < 5; s += 1) {
+        const ang = (s / 5) * Math.PI * 2;
+        const sh = 1.6 + (s % 2) * 1.3;
+        const sp = painted(new THREE.ConeGeometry(0.24, sh, 4), 0xc89b62);
+        placed(sp, Math.cos(ang) * 0.24, sh * 0.42, Math.sin(ang) * 0.24, s % 2 ? 0.25 : -0.22, ang, 0.18);
+        spikes.push(sp);
+      }
+      foreSplinter = new THREE.Mesh(merged(spikes), cachedMaterial('detail', () => flatMaterial()));
+      foreSplinter.position.copy(foreMast.position);
+      foreSplinter.visible = false;
+      body.add(foreSplinter);
+      return;
+    }
     const mast = painted(new THREE.CylinderGeometry(0.32, 0.55, m.h, 6), spar);
     placed(mast, 0, m.h / 2, 0);
-    placed(mast, 0, y0, z, m.rake ?? 0, 0, 0);
+    placed(mast, 0, y0, z, rake, 0, 0);
     parts.push(mast);
-    mastTops.push(new THREE.Vector3(0, y0 + m.h, z + (m.rake ?? 0) * m.h));
     if (m.yards.length) parts.push(placed(painted(new THREE.CylinderGeometry(1.4, 1.1, 0.8, 8), wood), 0, y0 + m.yards[0][0] + 1.2, z));
-  }
+  });
   // Bowsprit.
   const bowY = deckHeight(0.5) + 0.4;
   const sprit = painted(new THREE.CylinderGeometry(0.22, 0.4, 13, 5), spar);
@@ -168,22 +211,32 @@ export function buildShipModel(cls, faction) {
   body.add(new THREE.Mesh(merged(parts), cachedMaterial('detail', () => flatMaterial())));
 
   // Rigging lines: shrouds to the rails and stays between mastheads, bowsprit and stern.
+  // Lines tied to the foremast live in their own mesh so they snap cleanly when it falls.
   const lines = [];
+  const foreLines = [];
   rig.masts.forEach((m, i) => {
     const top = mastTops[i];
     const z = -m.u * L;
     const rail = deckHeight(m.u) + 0.6;
+    const dst = i === 0 ? foreLines : lines;
     for (const s of [1, -1]) {
-      for (const dz of [-2.5, 0, 2.5]) lines.push(top.x, top.y - 1, top.z, s * H.beam * 0.5, rail, z + dz + 2);
+      for (const dz of [-2.5, 0, 2.5]) dst.push(top.x, top.y - 1, top.z, s * H.beam * 0.5, rail, z + dz + 2);
     }
     const next = i === 0 ? spritTip : mastTops[i - 1];
-    lines.push(top.x, top.y - 0.5, top.z, next.x, i === 0 ? next.y : next.y - 8, next.z);
+    (i <= 1 ? foreLines : lines).push(top.x, top.y - 0.5, top.z, next.x, i === 0 ? next.y : next.y - 8, next.z);
   });
   const last = mastTops[mastTops.length - 1];
-  lines.push(last.x, last.y - 2, last.z, 0, deckHeight(-0.5) + rig.castle.h + 1, L / 2 - 0.5);
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
-  body.add(new THREE.LineSegments(lg, cachedMaterial('rope', () => new THREE.LineBasicMaterial({ color: 0x2a1c12, transparent: true, opacity: 0.8 }))));
+  (rig.masts.length === 1 ? foreLines : lines).push(last.x, last.y - 2, last.z, 0, deckHeight(-0.5) + rig.castle.h + 1, L / 2 - 0.5);
+  const ropeMat = cachedMaterial('rope', () => new THREE.LineBasicMaterial({ color: 0x2a1c12, transparent: true, opacity: 0.8 }));
+  if (lines.length) {
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+    body.add(new THREE.LineSegments(lg, ropeMat));
+  }
+  const flg = new THREE.BufferGeometry();
+  flg.setAttribute('position', new THREE.Float32BufferAttribute(foreLines, 3));
+  const foreRigging = new THREE.LineSegments(flg, ropeMat);
+  body.add(foreRigging);
 
   // Square sails on yard pivots (brace about the mast, furl toward the yard).
   const yards = [];
@@ -192,13 +245,17 @@ export function buildShipModel(cls, faction) {
     const y0 = deckHeight(m.u);
     for (const [y, top, bottom, h, mark] of m.yards) {
       const pivot = new THREE.Group();
-      pivot.position.set(0, y0 + y + h, z - 0.5);
+      if (i === 0 && foreMast) {
+        pivot.position.set(0, y + h - foreBreakH, -0.5);
+      } else {
+        pivot.position.set(0, y0 + y + h, z - 0.5);
+      }
       const yardGeo = painted(new THREE.CylinderGeometry(0.2, 0.2, top + 1.2, 5), spar);
       placed(yardGeo, 0, 0.1, 0, 0, 0, Math.PI / 2);
       pivot.add(new THREE.Mesh(yardGeo, cachedMaterial('detail', () => flatMaterial())));
       const sail = new THREE.Mesh(squareSail(top, bottom, h, h * 0.22), sailMaterial(faction, !!mark));
       pivot.add(sail);
-      body.add(pivot);
+      (i === 0 && foreMast ? foreMast : body).add(pivot);
       yards.push({ pivot, sail, mast: i });
     }
   });
@@ -211,6 +268,7 @@ export function buildShipModel(cls, faction) {
     const yM = deckHeight(rig.masts[0].u) + yTop;
     const geo = triangleSail([0, yM, foreZ - 0.4], [0, spritTip.y - 0.5, spritTip.z + (belly > 7 ? 0 : 4)], [0, deckHeight(0.45) + 1.4, foreZ - 1], belly * 0.25);
     const jib = new THREE.Mesh(geo, sailMaterial(faction, false));
+    jib.userData.onFore = true;
     body.add(jib);
     foreAft.push(jib);
   }
@@ -249,10 +307,16 @@ export function buildShipModel(cls, faction) {
   const flagSize = cls === 'frigate' ? 1.4 : 1.1;
   const flag = createFlag(7 * flagSize, 4.4 * flagSize, flagMat);
   const flagPivot = new THREE.Group();
-  flagPivot.position.copy(mastTops[tallest]);
-  flagPivot.position.y += 2;
-  flagPivot.add(flag);
-  body.add(flagPivot);
+  if (tallest === 0 && foreMast) {
+    flagPivot.position.set(0, rig.masts[0].h - foreBreakH + 2, 0);
+    flagPivot.add(flag);
+    foreMast.add(flagPivot);
+  } else {
+    flagPivot.position.copy(mastTops[tallest]);
+    flagPivot.position.y += 2;
+    flagPivot.add(flag);
+    body.add(flagPivot);
+  }
 
   group.traverse((o) => {
     if (o.isMesh) {
@@ -260,5 +324,5 @@ export function buildShipModel(cls, faction) {
       o.receiveShadow = true;
     }
   });
-  return { group, body, yards, foreAft, flag, flagPivot, cls, length: L, foreTop };
+  return { group, body, yards, foreAft, flag, flagPivot, foreMast, foreRigging, foreSplinter, cls, length: L, foreTop };
 }

@@ -42,6 +42,29 @@ function puffTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+function splinterTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,1)';
+  g.beginPath();
+  g.moveTo(8, 22);
+  g.lineTo(54, 10);
+  g.lineTo(58, 20);
+  g.lineTo(14, 34);
+  g.closePath();
+  g.fill();
+  g.fillStyle = 'rgba(220,220,220,0.92)';
+  g.beginPath();
+  g.moveTo(14, 46);
+  g.lineTo(48, 34);
+  g.lineTo(52, 42);
+  g.lineTo(20, 56);
+  g.closePath();
+  g.fill();
+  return new THREE.CanvasTexture(c);
+}
+
 function createLayer(scene, capacity, additive, map, ground = null) {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(capacity * 3);
@@ -123,27 +146,31 @@ function createLayer(scene, capacity, additive, map, ground = null) {
 export function createEffects(scene, rng, ground = null) {
   const map = puffTexture();
   const smoke = createLayer(scene, 3600, false, map, ground);
+  const debris = createLayer(scene, 500, false, splinterTexture(), ground);
   const glow = createLayer(scene, 1400, true, map, ground);
   const R = (a, b) => a + (b - a) * rng();
   const fx = {
     smoke,
+    debris,
     glow,
     setViewport(height) {
       smoke.mat.uniforms.uScale.value = height * 0.42;
+      debris.mat.uniforms.uScale.value = height * 0.42;
       glow.mat.uniforms.uScale.value = height * 0.42;
     },
     gunSmoke(x, y, z, dx, dz) {
-      // A broadside's bank of smoke: a fast jet out of the port, then slow billows that pile up
-      // along the hull and drift downwind, with a hot flash and a ring of flame-lit puff.
-      for (let i = 0; i < 14; i += 1) {
-        const v = R(4, 40);
-        smoke.spawn({ x, y, z, vx: dx * v + R(-4, 4), vy: R(1, 7), vz: dz * v + R(-4, 4), life: R(5, 9), size0: R(9, 14), size1: R(40, 66), alpha: R(0.45, 0.7), color: [0.9 - R(0, 0.12), 0.88 - R(0, 0.12), 0.84 - R(0, 0.12)], windK: 0.35, drag: 1.3 });
+      // A broadside's bank of smoke: a fast jet out of the port, then billowy puffs that hug the
+      // broadside without turning into an opaque white sheet, with a warm flame-lit muzzle core.
+      for (let i = 0; i < 10; i += 1) {
+        const v = R(5, 34);
+        const shade = R(0.68, 0.9);
+        smoke.spawn({ x, y, z, vx: dx * v + R(-3, 3), vy: R(1.5, 7), vz: dz * v + R(-3, 3), life: R(4, 7), size0: R(6.5, 10), size1: R(18, 30), alpha: R(0.32, 0.48), color: [shade, shade * 0.97, shade * 0.92], windK: 0.14, drag: 1.7 });
       }
       for (let i = 0; i < 3; i += 1) {
-        smoke.spawn({ x: x + dx * 4, y: y + 1, z: z + dz * 4, vx: dx * 8, vy: R(0, 2), vz: dz * 8, life: R(0.5, 0.9), size0: 10, size1: 26, alpha: 0.9, color: [1, 0.78, 0.5], windK: 0, drag: 2 });
+        smoke.spawn({ x: x + dx * 3.5, y: y + 1, z: z + dz * 3.5, vx: dx * 10, vy: R(0.5, 2.5), vz: dz * 10, life: R(0.85, 1.4), size0: 9, size1: 19, alpha: 0.85, color: [1, 0.62, 0.24], windK: 0.06, drag: 2.3 });
       }
       for (let i = 0; i < 4; i += 1) {
-        glow.spawn({ x: x + dx * i * 2.2, y, z: z + dz * i * 2.2, vx: dx * 34, vy: 0, vz: dz * 34, life: 0.22, size0: 30 - i * 5, size1: 8, alpha: 1, color: [1, 0.74, 0.3], windK: 0, drag: 6 });
+        glow.spawn({ x: x + dx * i * 2.2, y, z: z + dz * i * 2.2, vx: dx * 34, vy: 0, vz: dz * 34, life: 0.3, size0: 26 - i * 4, size1: 8, alpha: 0.95, color: [1, 0.56, 0.16], windK: 0, drag: 6 });
       }
     },
     /** A ball striking land: a fan of rock chips and earth thrown up, then a slow brown dust cloud. */
@@ -159,28 +186,50 @@ export function createEffects(scene, rng, ground = null) {
       glow.spawn({ x, y: y + 1, z, vx: 0, vy: 0, vz: 0, life: 0.25, size0: 9, size1: 16, alpha: 0.7, color: [1, 0.7, 0.4], windK: 0, drag: 0 });
     },
     splash(x, z) {
-      for (let i = 0; i < 16; i += 1) {
-        smoke.spawn({ x: x + R(-1.5, 1.5), y: 0.5, z: z + R(-1.5, 1.5), vx: R(-4, 4), vy: R(14, 34), vz: R(-4, 4), grav: 38, life: R(1, 1.6), size0: R(3, 5), size1: R(6, 10), alpha: 0.95, color: [0.97, 0.99, 1], windK: 0, drag: 0.4, floor: 0 });
+      for (let i = 0; i < 24; i += 1) {
+        smoke.spawn({ x: x + R(-1.6, 1.6), y: 0.5, z: z + R(-1.6, 1.6), vx: R(-4, 4), vy: R(18, 44), vz: R(-4, 4), grav: 36, life: R(1.2, 1.8), size0: R(4.2, 6.8), size1: R(7.5, 13), alpha: 0.98, color: [0.98, 0.99, 1], windK: 0, drag: 0.35, floor: 0 });
       }
-      for (let i = 0; i < 10; i += 1) {
-        const a = (i / 10) * Math.PI * 2;
-        smoke.spawn({ x, y: 0.6, z, vx: Math.sin(a) * 9, vy: 0, vz: Math.cos(a) * 9, life: 2.2, size0: 3, size1: 9, alpha: 0.7, color: [0.95, 0.97, 0.96], windK: 0, drag: 1.8 });
+      for (let i = 0; i < 12; i += 1) {
+        const a = (i / 12) * Math.PI * 2;
+        smoke.spawn({ x, y: 0.6, z, vx: Math.sin(a) * 11, vy: 0, vz: Math.cos(a) * 11, life: 2.4, size0: 4.2, size1: 11.5, alpha: 0.82, color: [0.96, 0.98, 0.99], windK: 0, drag: 1.7 });
+      }
+    },
+    /** Dark oak shards and splintered timber flung out on a hull strike or snapping mast. */
+    splinters(x, y, z, count = 24) {
+      for (let i = 0; i < count; i += 1) {
+        const pale = rng() < 0.25;
+        const col = pale ? [0.72, 0.50, 0.22] : [0.16 + R(0, 0.08), 0.09 + R(0, 0.04), 0.04 + R(0, 0.03)];
+        debris.spawn({
+          x: x + R(-3, 3), y: y + R(1, 4), z: z + R(-3, 3),
+          vx: R(-32, 32), vy: R(20, 48), vz: R(-32, 32),
+          grav: 40, life: R(1.1, 1.9), size0: R(5.4, 9.4), size1: R(3.8, 6.4),
+          alpha: 1, color: col, windK: 0.05, drag: 0.2, floor: 0.2,
+        });
+      }
+      if (count > 25) {
+        for (let i = 0; i < 10; i += 1) {
+          debris.spawn({
+            x: x + R(-4, 4), y: y + R(2, 8), z: z + R(-4, 4),
+            vx: R(-20, 20), vy: R(10, 28), vz: R(-20, 20),
+            grav: 14, life: R(1.5, 2.4), size0: R(5.5, 9), size1: R(4.2, 6.5),
+            alpha: 0.95, color: [0.94, 0.86, 0.70], windK: 0.7, drag: 1.2, floor: 0.2,
+          });
+        }
       }
     },
     hit(x, y, z) {
-      // Splinters (dark oak flying wide), a white-hot spark burst and a puff of dust and smoke.
-      for (let i = 0; i < 22; i += 1) {
-        smoke.spawn({ x, y, z, vx: R(-18, 18), vy: R(8, 28), vz: R(-18, 18), grav: 40, life: R(0.9, 1.7), size0: R(2.2, 3.8), size1: 1.5, alpha: 1, color: [0.36, 0.22, 0.11], windK: 0, drag: 0.3, floor: 0.2 });
+      // Splinters (dark oak and pale shards flying wide), a fiery orange impact burst and dark smoke.
+      fx.splinters(x, y, z, 28);
+      for (let i = 0; i < 9; i += 1) {
+        glow.spawn({ x, y: y + 1.5, z, vx: R(-16, 16), vy: R(5, 19), vz: R(-16, 16), life: R(0.35, 0.65), size0: i < 2 ? 22 : 11, size1: 4, alpha: 0.8, color: [1, 0.36, 0.05], windK: 0, drag: 2.3 });
       }
       for (let i = 0; i < 8; i += 1) {
-        glow.spawn({ x, y, z, vx: R(-16, 16), vy: R(4, 16), vz: R(-16, 16), life: R(0.25, 0.5), size0: i < 2 ? 26 : 9, size1: 3, alpha: 1, color: [1, 0.66, 0.26], windK: 0, drag: 2.5 });
-      }
-      for (let i = 0; i < 5; i += 1) {
-        smoke.spawn({ x, y, z, vx: R(-3, 3), vy: R(2, 6), vz: R(-3, 3), life: R(2, 3.4), size0: 8, size1: 24, alpha: 0.65, color: [0.33, 0.3, 0.28], windK: 0.4, drag: 1 });
+        smoke.spawn({ x, y: y + 1, z, vx: R(-4, 4), vy: R(3, 9), vz: R(-4, 4), life: R(2.4, 3.8), size0: 10, size1: 28, alpha: 0.72, color: [0.20, 0.17, 0.15], windK: 0.4, drag: 1 });
       }
     },
     fire(x, y, z, k) {
       glow.spawn({ x: x + R(-2, 2), y, z: z + R(-2, 2), vx: R(-1, 1), vy: R(6, 12), vz: R(-1, 1), life: R(0.5, 0.9), size0: 14 * k + 6, size1: 3, alpha: 0.95, color: [1, 0.48 + R(0, 0.2), 0.15], windK: 0.3, drag: 1 });
+      if (k > 0.85) smoke.spawn({ x: x + R(-2.5, 2.5), y: y + 1, z: z + R(-2.5, 2.5), vx: R(-1.5, 1.5), vy: R(7, 14), vz: R(-1.5, 1.5), life: R(0.45, 0.8), size0: 11 * k, size1: 3, alpha: 0.92, color: [1, 0.38 + R(0, 0.16), 0.06], windK: 0.25, drag: 1 });
       if (rng() < 0.6) smoke.spawn({ x, y: y + 4, z, vx: 0, vy: R(6, 10), vz: 0, life: R(4, 6), size0: 10, size1: 42, alpha: 0.6, color: [0.16, 0.14, 0.13], windK: 0.6, drag: 0.6 });
     },
     plume(x, y, z) {
@@ -195,12 +244,13 @@ export function createEffects(scene, rng, ground = null) {
       }
     },
     ballTrail(x, y, z) {
-      smoke.spawn({ x, y, z, vx: 0, vy: 0.5, vz: 0, life: 0.9, size0: 2.2, size1: 5, alpha: 0.5, color: [0.9, 0.88, 0.84], windK: 0.2, drag: 0.5 });
+      smoke.spawn({ x, y, z, vx: 0, vy: 0.35, vz: 0, life: 0.85, size0: 2.9, size1: 6.4, alpha: 0.7, color: [0.98, 0.95, 0.88], windK: 0.1, drag: 0.65 });
     },
     step(dt, wind) {
       const wx = Math.sin(wind.dir) * wind.speed * 0.6;
       const wz = -Math.cos(wind.dir) * wind.speed * 0.6;
       smoke.step(dt, wx, wz);
+      debris.step(dt, wx, wz);
       glow.step(dt, wx, wz);
     },
   };
