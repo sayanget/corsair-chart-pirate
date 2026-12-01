@@ -121,10 +121,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; fon
 .sailset span.on { background: var(--sea); color: #f3ecd8; border-color: var(--sea); }
 
 #prompt { position: absolute; left: 50%; bottom: 156px; transform: translateX(-50%); font-family: var(--title); font-size: 24px; color: #fff4d8; text-shadow: 0 2px 4px #000, 0 0 12px rgba(0, 0, 0, 0.7); white-space: nowrap; }
-#banner { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); font-family: var(--title); font-size: 60px; line-height: 1; color: #ffe3a0; letter-spacing: 3px; text-shadow: 0 3px 0 #6b1c10, 0 6px 14px rgba(0, 0, 0, 0.7); white-space: nowrap; pointer-events: none; opacity: 0; }
+#banner { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); font-family: var(--title); font-size: 56px; line-height: 1.02; color: #ffe699; letter-spacing: 3px; text-align: center; padding: 6px 26px 8px; background: linear-gradient(180deg, rgba(24, 12, 5, 0.86) 0%, rgba(42, 20, 8, 0.78) 100%); border: 2px solid rgba(224, 174, 78, 0.88); border-radius: 8px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.72), inset 0 0 18px rgba(0, 0, 0, 0.45); -webkit-text-stroke: 1.4px #2a0a03; paint-order: stroke fill; text-shadow: 0 3px 0 #521409, 0 5px 12px rgba(0, 0, 0, 0.95); white-space: nowrap; pointer-events: none; opacity: 0; }
 #banner.show { animation: bannerPop 1.8s ease-out forwards; }
 #banner.hold { opacity: 1; }
-#banner small { display: block; font-size: 21px; margin-top: 2px; letter-spacing: 1px; color: #fff3dc; text-align: center; text-shadow: 0 2px 4px #000; }
+#banner small { display: block; font-size: 20px; margin-top: 3px; letter-spacing: 0.8px; color: #fff6e0; text-align: center; -webkit-text-stroke: 0; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.85); }
 @keyframes bannerPop { 0% { opacity: 0; transform: translateX(-50%) scale(1.5); } 12% { opacity: 1; transform: translateX(-50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
 
 #log { position: absolute; left: 14px; bottom: 40px; width: 300px; font-size: 14px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
@@ -289,8 +289,8 @@ kbd { display: inline-block; min-width: 16px; padding: 0 5px; margin-right: 3px;
 #hud.compact #log { left: 10px; bottom: 32px; width: 250px; font-size: 12px; }
 #hud.compact #log div:nth-last-child(n+3) { display: none; }
 #hud.compact #prompt { bottom: 112px; font-size: 20px; }
-#hud.compact #banner { font-size: 42px; letter-spacing: 2px; }
-#hud.compact #banner small { font-size: 16px; }
+#hud.compact #banner { font-size: 38px; letter-spacing: 2px; padding: 3px 16px 4px; top: 5px; }
+#hud.compact #banner small { font-size: 14.5px; margin-top: 1px; }
 #hud.compact #keyStrip { bottom: 5px; font-size: 12px; gap: 10px; padding: 1px 10px; }
 #hud.compact #keyStrip span:not(.k-min) { display: none; }
 #keyStrip i { font-style: normal; }

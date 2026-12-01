@@ -42,6 +42,7 @@ uniform vec3 uSun;
 uniform vec3 uFog;
 uniform float uFogNear;
 uniform float uFogFar;
+uniform float uWhitecaps;
 uniform vec4 uIsles[${MAX_ISLES}];
 uniform sampler2DShadow uShadowMap;
 uniform mat4 uShadowMatrix;
@@ -58,7 +59,7 @@ void main() {
   float r1 = fbm(p * 0.045 + vec2(t * 0.03, t * 0.02));
   float r1x = fbm((p + vec2(e, 0.0)) * 0.045 + vec2(t * 0.03, t * 0.02));
   float r1z = fbm((p + vec2(0.0, e)) * 0.045 + vec2(t * 0.03, t * 0.02));
-  vec3 n = normalize(vNormal + vec3(r1 - r1x, 0.0, r1 - r1z) * 0.7);
+  vec3 n = normalize(vNormal + vec3(r1 - r1x, 0.0, r1 - r1z) * (0.7 + uWhitecaps * 0.55));
   vec3 toCam = cameraPosition - vWorld;
   float dist = length(toCam);
   vec3 v = toCam / dist;
@@ -88,6 +89,15 @@ void main() {
   float lace = 1.0 - smoothstep(0.0, 0.022, abs(fbm(p * 0.06 + vec2(t * 0.015, -t * 0.01)) - 0.5));
   float foam = lace * smoothstep(-0.2, 1.4, vHeight) * 0.55;
   foam = max(foam, smoothstep(2.0, 2.4, vHeight + fn * 0.6) * smoothstep(0.45, 0.6, fbm(p * 0.25)));
+  if (uWhitecaps > 0.001) {
+    // Wind-whipped whitecaps along high swell crests and broken foam streaks in squalls/storms.
+    float chop = fbm(p * 0.13 + vec2(-t * 0.16, t * 0.12));
+    float cap = smoothstep(mix(1.75, 0.3, uWhitecaps), mix(2.25, 1.35, uWhitecaps), vHeight + chop * 1.15)
+      * smoothstep(0.32, 0.62, fbm(p * 0.28 + vec2(t * 0.09, -t * 0.07)));
+    float streak = smoothstep(0.56, 0.80, fbm(vec2(p.x * 0.055 + p.y * 0.025, p.y * 0.15 - t * 0.11)))
+      * smoothstep(-0.4, 1.2, vHeight) * 0.6;
+    foam = max(foam, max(cap * 0.96, streak) * uWhitecaps);
+  }
   foam = max(foam, surf * smoothstep(0.35, 0.65, fn + 0.15));
   // Sky reflection at grazing angles.
   vec3 refl = reflect(-v, n);
@@ -157,6 +167,7 @@ export function createOcean(scene, isles, sunDir) {
     uFog: { value: new THREE.Color(PALETTE.fog) },
     uFogNear: { value: 900 },
     uFogFar: { value: 5200 },
+    uWhitecaps: { value: 0 },
     uIsles: { value: islesU },
     uShadowMap: { value: null },
     uShadowMatrix: { value: new THREE.Matrix4() },

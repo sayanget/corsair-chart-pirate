@@ -10,11 +10,15 @@ const SUN = (new URLSearchParams(window.location.search).get('sun') ?? '').split
 const SUN_AZ = Number.isFinite(SUN[0]) && SUN.length > 1 ? SUN[0] : 2.55;
 const SUN_EL = Number.isFinite(SUN[1]) && SUN.length > 1 ? SUN[1] : 0.13;
 /** Light levels (the visual pass tunes these). The fill is kept well under the sun so faces
- * turned from the low sun read clearly darker than the lit ones. */
-export const SUN_INTENSITY = 3.1;
-export const HEMI_INTENSITY = 0.95;
-export const AMBIENT_INTENSITY = 0.16;
-export const SHADOW_STRENGTH = 0.85;
+ * turned from the low sun read clearly darker and cooler than the warm sunlit ones. */
+export const SUN_INTENSITY = 3.25;
+export const HEMI_INTENSITY = 1.05;
+export const AMBIENT_INTENSITY = 0.15;
+export const SHADOW_STRENGTH = 0.86;
+export const SUN_COLOR = 0xffc27d;
+export const HEMI_SKY = 0x9ac4f5;
+export const HEMI_GROUND = 0x357688;
+export const AMBIENT_COLOR = 0x9abbe6;
 /** Half-width (yards) of the ground the shadow map covers, centred ahead of the lens. */
 const SHADOW_HALF = 340;
 const SHADOW_SIZE = 3072;
@@ -39,7 +43,7 @@ export function createStage(canvas) {
   // The one sun direction: sky disc, sail rim light, sea glint, baked hill shading and shadows all
   // read this vector (handed out by the world view), so they agree under ?sun= too.
   const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
-  const sun = new THREE.DirectionalLight(0xffc483, SUN_INTENSITY);
+  const sun = new THREE.DirectionalLight(SUN_COLOR, SUN_INTENSITY);
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE);
   // The light's frame: `right` across the sun's bearing, `up` the light-space vertical.
@@ -59,14 +63,15 @@ export function createStage(canvas) {
   sc.near = 1;
   sc.far = lightDist + SHADOW_HALF * cosEl + 60;
   sc.updateProjectionMatrix();
-  // Depth range ~2.2 km: bias ~0.9 yd along the ray; normalBias pushes off faces grazing the sun.
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.6;
-  sun.shadow.radius = 2.2;
+  // Depth range ~2.2 km: tight bias avoids peter-panning under props while keeping slopes acne-free.
+  sun.shadow.bias = -0.00032;
+  sun.shadow.normalBias = 0.34;
+  sun.shadow.radius = 2.0;
   sun.shadow.intensity = SHADOW_STRENGTH;
   scene.add(sun, sun.target);
-  scene.add(new THREE.HemisphereLight(0xc6dcf2, 0x2f7480, HEMI_INTENSITY));
-  scene.add(new THREE.AmbientLight(0xffeedd, AMBIENT_INTENSITY));
+  const hemi = new THREE.HemisphereLight(HEMI_SKY, HEMI_GROUND, HEMI_INTENSITY);
+  const ambient = new THREE.AmbientLight(AMBIENT_COLOR, AMBIENT_INTENSITY);
+  scene.add(hemi, ambient);
 
   // Snapped to whole shadow texels in the light's own frame, so shadow edges never crawl.
   const texelR = (sc.right - sc.left) / SHADOW_SIZE;
@@ -103,5 +108,5 @@ export function createStage(canvas) {
   };
   window.addEventListener('resize', resize);
   resize();
-  return { renderer, scene, camera, sunDir, sun, followSun, followView, resize };
+  return { renderer, scene, camera, sunDir, sun, hemi, ambient, followSun, followView, resize };
 }

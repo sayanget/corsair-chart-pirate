@@ -188,8 +188,8 @@ function lighthouse(x, y, z) {
 /** Baked hill shading: how much of the vertex colour survives where a ridge hides the sun (the
  * live shadow map darkens the direct light on top of this inside its box), and the deepest
  * darkening of hollows by the ambient-occlusion term. Tuned by the visual pass. */
-export const BAKED_SHADE = 0.6;
-export const BAKED_AO = 0.3;
+export const BAKED_SHADE = 0.66;
+export const BAKED_AO = 0.28;
 
 /** Sun visibility 0..1 at a world point: march toward the sun over the archipelago's own height
  * field (the profile the meshes are grown from), with a penumbra that widens with distance so the
@@ -236,10 +236,13 @@ function bakeSunShade(g, isle, isles, sunDir, topY) {
       }
       const hollow = Math.max(0, around / 6 - Math.max(g0, y - 1.5));
       const ao = 1 - Math.min(BAKED_AO, hollow * 0.035);
-      k = (BAKED_SHADE + (1 - BAKED_SHADE) * lit) * ao;
+      const base = (BAKED_SHADE + (1 - BAKED_SHADE) * lit) * ao;
+      const shade = 1 - lit;
+      // Cool the sun-occluded slopes slightly toward sky-shadow blue while sunlit facets stay warm.
+      k = [base * (1 - 0.15 * shade), base * (1 - 0.04 * shade), base * (1 + 0.15 * shade), 0.006 * shade * ao];
       cache.set(key, k);
     }
-    col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
+    col.setXYZ(i, col.getX(i) * k[0], col.getY(i) * k[1], Math.min(1, col.getZ(i) * k[2] + k[3]));
   }
   col.needsUpdate = true;
 }

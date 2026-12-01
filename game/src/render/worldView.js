@@ -103,9 +103,9 @@ export function createWorldView(canvas, world) {
     if (m.foreMast) {
       const side = ship.mastSide || -1;
       m.foreMast.rotation.set(
-        (m.foreMast.userData.baseRake || 0) - fall * 0.72,
-        fall * side * 0.22,
-        side * fall * 0.82,
+        (m.foreMast.userData.baseRake || 0) - fall * 0.90,
+        fall * side * 0.26,
+        side * fall * 0.98,
         'YXZ',
       );
       if (m.foreRigging) m.foreRigging.visible = md < 0.12;
@@ -141,8 +141,9 @@ export function createWorldView(canvas, world) {
     if (ship.fire > 0.05 || ship.sinking > 0) {
       const k = Math.max(ship.fire, ship.sinking > 0 ? 0.6 : 0);
       fx.fire(ship.x, 7 - ship.sinking * 0.5, ship.z, k);
-      if (ship.fire > 0.85 && ship.sinking === 0) {
-        fx.fire(ship.x + f.x * half * 0.35, 9.5, ship.z + f.z * half * 0.35, ship.fire * 1.15);
+      if (ship.fire > 0.75 && ship.sinking === 0) {
+        fx.fire(ship.x + f.x * half * 0.36, 9.5, ship.z + f.z * half * 0.36, ship.fire * 1.25);
+        fx.fire(ship.x - f.x * half * 0.18, 8.2, ship.z - f.z * half * 0.18, ship.fire * 0.95);
       }
     }
   }
