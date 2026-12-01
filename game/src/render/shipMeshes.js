@@ -59,15 +59,47 @@ function cachedMaterial(key, make) {
   return materialCache.get(key);
 }
 
+/** The low sun as the canvas sees it: shared by every sail, set once by the world view. */
+const SAIL_SUN = { uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(0xffb46a) } };
+export function setSailSun(dir) {
+  SAIL_SUN.uSunDir.value.copy(dir).normalize();
+}
+
+/** Canvas lets the light through: a sail between the lens and the sun glows warm from behind, and
+ * its edges catch a rim of gold when the sun rakes across them. */
+function sunThroughCloth(shader) {
+  Object.assign(shader.uniforms, SAIL_SUN);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec3 uSunDir;\nuniform vec3 uSunCol;')
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    {
+      vec3 sunV = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz);
+      vec3 toFrag = normalize(-vViewPosition);
+      float behind = max(-dot(normal, sunV), 0.0);
+      float towardSun = max(dot(toFrag, sunV), 0.0);
+      float rim = pow(1.0 - abs(dot(normal, -toFrag)), 3.0) * (0.35 + 0.65 * max(dot(normal, sunV), 0.0) + behind);
+      float sunLit = 1.0;
+      #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+        sunLit = getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowIntensity,
+          directionalLightShadows[0].shadowBias - 0.0015, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]);
+      #endif
+      totalEmissiveRadiance += diffuseColor.rgb * uSunCol * sunLit * (behind * (0.3 + 0.9 * towardSun * towardSun) + rim * 0.55);
+    }`);
+}
+
 function sailMaterial(faction, mark) {
-  return cachedMaterial(`sail-${faction}-${mark}`, () => new THREE.MeshStandardMaterial({
-    map: sailTexture(faction, mark),
-    side: THREE.DoubleSide,
-    roughness: 0.95,
-    metalness: 0,
-    emissive: new THREE.Color(faction === 'pirate' ? 0x000000 : 0x3a2a14),
-    emissiveIntensity: 0.25,
-  }));
+  return cachedMaterial(`sail-${faction}-${mark}`, () => {
+    const m = new THREE.MeshStandardMaterial({
+      map: sailTexture(faction, mark),
+      side: THREE.DoubleSide,
+      roughness: 0.95,
+      metalness: 0,
+      emissive: new THREE.Color(faction === 'pirate' ? 0x000000 : 0x3a2a14),
+      emissiveIntensity: 0.25,
+    });
+    m.onBeforeCompile = sunThroughCloth;
+    return m;
+  });
 }
 
 /** Build a ship's model. Returns { group, body, yards, foreAft, flag, cls } for the view to animate. */
@@ -222,5 +254,11 @@ export function buildShipModel(cls, faction) {
   flagPivot.add(flag);
   body.add(flagPivot);
 
+  group.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
   return { group, body, yards, foreAft, flag, flagPivot, cls, length: L, foreTop };
 }

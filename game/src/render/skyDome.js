@@ -28,6 +28,13 @@ void main() {
   col = mix(uFog, col, smoothstep(-0.02, 0.06, d.y));
   float s = max(dot(d, uSunDir), 0.0);
   col += uSun * (pow(s, 900.0) * 8.0 + pow(s, 30.0) * 0.45 + pow(s, 4.0) * 0.18);
+  // Soft crepuscular rays fanning out round the sun.
+  vec3 sx = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)));
+  vec3 sy = cross(sx, uSunDir);
+  vec3 off = d - uSunDir * dot(d, uSunDir);
+  float ang = atan(dot(off, sy), dot(off, sx));
+  float rays = pow(0.5 + 0.5 * sin(ang * 13.0) * sin(ang * 7.0 + 1.3), 3.0);
+  col += uSun * rays * pow(s, 14.0) * 0.32 * smoothstep(-0.02, 0.1, d.y);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -105,10 +112,49 @@ export function createSky(scene, sunDir) {
     clouds.add(s);
   }
   scene.add(clouds);
+
+  // A bloom-like halo over everything near the sun: one additive sprite, painted once.
+  const gc = document.createElement('canvas');
+  gc.width = 256;
+  gc.height = 256;
+  const g = gc.getContext('2d');
+  const halo = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  halo.addColorStop(0, 'rgba(255,246,220,1)');
+  halo.addColorStop(0.06, 'rgba(255,226,170,0.85)');
+  halo.addColorStop(0.22, 'rgba(255,190,120,0.32)');
+  halo.addColorStop(0.55, 'rgba(255,160,90,0.08)');
+  halo.addColorStop(1, 'rgba(255,150,80,0)');
+  g.fillStyle = halo;
+  g.fillRect(0, 0, 256, 256);
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 18; i += 1) {
+    const a = (i / 18) * Math.PI * 2 + rng.range(-0.12, 0.12);
+    const len = rng.range(70, 125);
+    const ray = g.createLinearGradient(128, 128, 128 + Math.cos(a) * len, 128 + Math.sin(a) * len);
+    ray.addColorStop(0, 'rgba(255,225,170,0.22)');
+    ray.addColorStop(1, 'rgba(255,200,140,0)');
+    g.strokeStyle = ray;
+    g.lineWidth = rng.range(3, 8);
+    g.beginPath();
+    g.moveTo(128, 128);
+    g.lineTo(128 + Math.cos(a) * len, 128 + Math.sin(a) * len);
+    g.stroke();
+  }
+  const glowTex = new THREE.CanvasTexture(gc);
+  glowTex.colorSpace = THREE.SRGBColorSpace;
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: 0.75,
+  }));
+  glow.scale.set(5200, 5200, 1);
+  glow.renderOrder = 50;
+  glow.frustumCulled = false;
+  const glowAt = sunDir.clone().multiplyScalar(8000);
+  scene.add(glow);
   return {
-    update(cx, cz) {
+    update(cx, cz, cy = 0) {
       dome.position.set(cx, 0, cz);
       clouds.position.set(cx, 0, cz);
+      glow.position.set(cx + glowAt.x, cy + glowAt.y, cz + glowAt.z);
     },
   };
 }

@@ -9,7 +9,8 @@ import { createStage } from './sceneSetup.js';
 import { createOcean } from './oceanSurface.js';
 import { createSky } from './skyDome.js';
 import { createIslands } from './islandMeshes.js';
-import { buildShipModel } from './shipMeshes.js';
+import { buildShipModel, setSailSun } from './shipMeshes.js';
+import { createSeabirds } from './seabirds.js';
 import { createEffects } from './effects.js';
 import { createArcOverlay } from './arcOverlay.js';
 import { createCameraRig } from './cameraRig.js';
@@ -24,6 +25,8 @@ export function createWorldView(canvas, world) {
   const islands = createIslands(scene, world.isles, world.seed);
   const ground = (x, z) => landHeight(world.isles, x, z);
   const fx = createEffects(scene, createRandom(world.seed + 5), ground);
+  const birds = createSeabirds(scene, world, ground);
+  setSailSun(sunDir);
   const arcs = createArcOverlay(scene, world.isles);
   const rig = createCameraRig(camera, world.isles);
   const models = new Map();
@@ -155,11 +158,20 @@ export function createWorldView(canvas, world) {
       ballMesh.count = n;
       ballMesh.instanceMatrix.needsUpdate = true;
       fx.step(dt, world.wind);
+      birds.update(time);
     },
     render(time) {
       const c = camera.position;
       ocean.update(time, c.x, c.z);
-      sky.update(c.x, c.z);
+      sky.update(c.x, c.z, c.y);
+      // The shadow box follows the Magpie; with no ship, the sea a little ahead of the lens.
+      const p = world.player;
+      if (p && p.alive) stage.followSun(p.x, 0, p.z);
+      else {
+        camera.getWorldDirection(v3);
+        stage.followSun(c.x + v3.x * 150, 0, c.z + v3.z * 150);
+      }
+      ocean.useShadow(stage.sun);
       fx.setViewport(renderer.domElement.height);
       renderer.render(scene, camera);
       if (!needsGhost()) return;

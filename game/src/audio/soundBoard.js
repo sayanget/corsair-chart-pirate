@@ -13,6 +13,7 @@ export function createSoundBoard() {
   const shanty = createShanty(engine);
   engine.onStart.push(() => shanty.start());
   let world = null;
+  let nextGull = 4;
   const falloff = (x, z) => (world ? Math.max(0.08, 1 - dist(world.player.x, world.player.z, x, z) / 1400) : 1);
 
   return {
@@ -39,6 +40,14 @@ export function createSoundBoard() {
     update() {
       if (!world) return;
       amb.update(world);
+      // Now and then a gull cries from the flock overhead, louder near land.
+      const ctx = engine.ctx;
+      if (ctx && ctx.currentTime > nextGull) {
+        const p = world.player;
+        const nearLand = p && world.isles.some((i) => dist(p.x, p.z, i.x, i.z) < i.r + 600);
+        sfx.gull(nearLand ? 0.16 : 0.09);
+        nextGull = ctx.currentTime + (nearLand ? 5 : 9) + Math.random() * 9;
+      }
       shanty.update();
     },
   };

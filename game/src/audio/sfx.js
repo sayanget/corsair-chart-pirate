@@ -12,6 +12,38 @@ export function createSfx(engine) {
   }
 
   return {
+    /** A gull's cry: two or three falling, reedy 'kee-ow' calls, each a quick upward slide then a long droop. */
+    gull(vol = 0.12) {
+      if (!engine.ctx) return;
+      const ctx = engine.ctx;
+      const calls = 2 + Math.floor(Math.random() * 2);
+      const base = 1350 + Math.random() * 450;
+      for (let i = 0; i < calls; i += 1) {
+        const t = now() + i * (0.26 + Math.random() * 0.08);
+        const f0 = base * (1 - i * 0.06);
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(f0 * 0.8, t);
+        o.frequency.exponentialRampToValueAtTime(f0 * 1.35, t + 0.05);
+        o.frequency.exponentialRampToValueAtTime(f0 * 0.62, t + 0.24);
+        const wob = ctx.createOscillator();
+        wob.frequency.value = 38;
+        const wg = ctx.createGain();
+        wg.gain.value = f0 * 0.03;
+        wob.connect(wg).connect(o.frequency);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = f0 * 1.6;
+        bp.Q.value = 2.2;
+        const g = ctx.createGain();
+        env(g, t, 0.025, vol * (1 - i * 0.2), 0.24);
+        o.connect(bp).connect(g).connect(engine.buses.amb);
+        o.start(t);
+        wob.start(t);
+        o.stop(t + 0.32);
+        wob.stop(t + 0.32);
+      }
+    },
     cannon(vol = 1, delay = 0) {
       if (!engine.ctx) return;
       const ctx = engine.ctx;

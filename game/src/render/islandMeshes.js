@@ -258,6 +258,8 @@ export function createIslands(scene, isles, seed) {
     const mesh = new THREE.Mesh(merged(parts.map((p) => (p.attributes.color ? p : painted(p, 0xffffff)))), mat);
     mesh.position.set(isle.x, 0, isle.z);
     mesh.layers.enable(1); // the see-through pass redraws the land depth-only
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     scene.add(mesh);
   }
   // Lamps: warm glowing spheres the eye picks out against the sky.
