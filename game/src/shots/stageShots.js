@@ -13,6 +13,7 @@ import { logLine } from '../game/gameState.js';
 import { createPortScreen } from '../ui/portScreen.js';
 import { createScreens } from '../ui/screens.js';
 import { makeBountyShip } from '../game/bounty.js';
+import { setWeather } from '../world/weather.js';
 
 /** Dev-only framing nudges: ?cam=back,side,up,look (numbers) override a scene's camera. */
 const CAM = (new URLSearchParams(window.location.search).get('cam') ?? '').split(',');
@@ -339,9 +340,13 @@ function titleScene(ctx) {
 }
 
 const SCENES = { broadside: broadsideScene, boarding: boardingScene, port: portScene, chart: chartScene, title: titleScene };
+/** The weather each staged shot is held in (?weather= overrides it for a preview). */
+const SHOT_WEATHER = { broadside: 'clear', boarding: 'clear', port: 'clear', chart: 'clear', title: 'clear' };
+const WEATHER_PARAM = new URLSearchParams(window.location.search).get('weather');
 
 export function stageShot(name, ctx) {
   activeView = ctx.view;
+  setWeather(ctx.world, WEATHER_PARAM ?? SHOT_WEATHER[name] ?? 'clear');
   document.getElementById('title').classList.toggle('hidden', name !== 'title');
   (SCENES[name] ?? titleScene)(ctx);
 }

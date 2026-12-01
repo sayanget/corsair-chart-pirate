@@ -5,7 +5,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { PALETTE } from '../core/config.js';
 import { createRandom } from '../core/random.js';
-import { coastRadius } from '../world/archipelago.js';
+import { coastRadius, landHeight } from '../world/archipelago.js';
 import { flatMaterial, merged, painted, placed } from './geometryKit.js';
 
 const RINGS = 9;
@@ -185,12 +185,73 @@ function lighthouse(x, y, z) {
   return parts;
 }
 
+/** Baked hill shading: how much of the vertex colour survives where a ridge hides the sun (the
+ * live shadow map darkens the direct light on top of this inside its box), and the deepest
+ * darkening of hollows by the ambient-occlusion term. Tuned by the visual pass. */
+export const BAKED_SHADE = 0.6;
+export const BAKED_AO = 0.3;
+
+/** Sun visibility 0..1 at a world point: march toward the sun over the archipelago's own height
+ * field (the profile the meshes are grown from), with a penumbra that widens with distance so the
+ * edge of a hill's shadow is soft. Neighbouring islands shade each other too. */
+function sunVisibility(isles, sunDir, x, y, z, topY) {
+  const hl = Math.hypot(sunDir.x, sunDir.z) || 1;
+  const hx = sunDir.x / hl;
+  const hz = sunDir.z / hl;
+  const tanEl = Math.max(0.04, sunDir.y / hl);
+  let lit = 1;
+  for (let d = 3; d < 1600; d += 3 + d * 0.045) {
+    const ry = y + 0.8 + d * tanEl;
+    if (ry > topY) break;
+    const h = landHeight(isles, x + hx * d, z + hz * d);
+    if (h < -1) continue;
+    lit = Math.min(lit, (ry - h) / (1.2 + d * 0.05));
+    if (lit <= 0) return 0;
+  }
+  return lit * lit * (3 - 2 * lit);
+}
+
+/** Darken a merged island mesh's vertex colours by baked sun occlusion and a soft concavity term. */
+function bakeSunShade(g, isle, isles, sunDir, topY) {
+  const pos = g.attributes.position;
+  const col = g.attributes.color;
+  const cache = new Map();
+  for (let i = 0; i < pos.count; i += 1) {
+    const lx = pos.getX(i);
+    const y = pos.getY(i);
+    const lz = pos.getZ(i);
+    if (y < 0.3) continue; // skirt and base under the water
+    const key = `${Math.round(lx / 2.5)},${Math.round(y / 2.5)},${Math.round(lz / 2.5)}`;
+    let k = cache.get(key);
+    if (k === undefined) {
+      const x = isle.x + lx;
+      const z = isle.z + lz;
+      const lit = sunVisibility(isles, sunDir, x, y, z, topY);
+      // Concavity: how far the ground round about stands above this point.
+      const g0 = landHeight(isles, x, z);
+      let around = 0;
+      for (let j = 0; j < 6; j += 1) {
+        const a = (j / 6) * Math.PI * 2;
+        around += landHeight(isles, x + Math.cos(a) * 11, z + Math.sin(a) * 11);
+      }
+      const hollow = Math.max(0, around / 6 - Math.max(g0, y - 1.5));
+      const ao = 1 - Math.min(BAKED_AO, hollow * 0.035);
+      k = (BAKED_SHADE + (1 - BAKED_SHADE) * lit) * ao;
+      cache.set(key, k);
+    }
+    col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
+  }
+  col.needsUpdate = true;
+}
+
 /** Build every island into the scene; returns the lamps (to pulse) and the volcano vents (to smoke). */
-export function createIslands(scene, isles, seed) {
+export function createIslands(scene, isles, seed, sunDir = null) {
   const lamps = [];
   const vents = [];
   // Closed, outward-wound geometry; DoubleSide is only a safety net for thin props.
   const mat = flatMaterial({ side: THREE.DoubleSide });
+  let topY = 0;
+  for (const isle of isles) topY = Math.max(topY, isle.height * 1.4 + 10);
   for (const isle of isles) {
     const rng = createRandom(isle.seed ^ seed);
     const { g: land } = buildLand(isle, rng);
@@ -255,7 +316,9 @@ export function createIslands(scene, isles, seed) {
     // A lava pool sitting in the crater floor.
     const ventY = isle.volcano ? ground.lowest(0, 0, 12) : 0;
     if (isle.volcano) vents.push(new THREE.Vector3(isle.x, ventY + 2, isle.z));
-    const mesh = new THREE.Mesh(merged(parts.map((p) => (p.attributes.color ? p : painted(p, 0xffffff)))), mat);
+    const geo = merged(parts.map((p) => (p.attributes.color ? p : painted(p, 0xffffff))));
+    if (sunDir) bakeSunShade(geo, isle, isles, sunDir, topY);
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(isle.x, 0, isle.z);
     mesh.layers.enable(1); // the see-through pass redraws the land depth-only
     mesh.castShadow = true;

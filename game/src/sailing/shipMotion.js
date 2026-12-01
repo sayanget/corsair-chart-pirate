@@ -19,7 +19,14 @@ export function targetSpeed(ship, wind) {
   const windK = clamp(windStrength(wind) / 16, 0.45, 1.35);
   const rig = 0.35 + 0.65 * (ship.sails / ship.sailsMax);
   const setK = SAIL_FRACTION[ship.sail];
-  return k.speed * eff * windK * rig * setK * loadSpeedFactor(ship) * crewSailFactor(ship) * navigatorSpeedFactor(ship);
+  let v = k.speed * eff * windK * rig * setK * loadSpeedFactor(ship) * crewSailFactor(ship) * navigatorSpeedFactor(ship);
+  // A heavy sea: beam-on she labours and loses way, and more so pressed under full canvas.
+  const heavy = wind.heavy || 0;
+  if (heavy > 0) {
+    const beam = Math.abs(Math.sin(angleOffWind(ship.heading, wind)));
+    v *= 1 - heavy * (0.16 * beam + (ship.sail === 2 ? 0.14 : 0));
+  }
+  return v;
 }
 
 /** One fixed step of motion. `helm` is -1..1 (port..starboard). */
@@ -35,7 +42,11 @@ export function stepShipMotion(ship, helm, wind, dt, time) {
   // Rudder: swings to the helm quickly (0.12 s), so the bow starts to move on the same frame.
   ship.rudder = approach(ship.rudder, helm, 8, dt);
   const way = clamp(ship.speed / (k.speed * 0.5), 0, 1);
-  const turnRate = k.turn * (0.38 + 0.62 * way) * crewSailFactor(ship) * bosunHelmFactor(ship);
+  const heavy = wind.heavy || 0;
+  let turnRate = k.turn * (0.38 + 0.62 * way) * crewSailFactor(ship) * bosunHelmFactor(ship);
+  if (heavy > 0) turnRate /= 1 + heavy * 0.45; // the swell fights the rudder
+  // Full canvas in a storm strains the rigging: the sails tear slowly until she is reefed.
+  if (heavy > 0.55 && ship.sail === 2 && ship.sinking === 0) ship.sails = Math.max(ship.sailsMax * 0.35, ship.sails - (heavy - 0.55) * 0.5 * dt);
   ship.heading = wrapAngle(ship.heading + ship.rudder * turnRate * dt);
 
   const f = forwardOf(ship.heading);
@@ -50,8 +61,8 @@ export function stepShipMotion(ship, helm, wind, dt, time) {
 
   // Heel into the wind pressure and into the turn; pitch and roll from the swell under the hull.
   const heelTarget = -ship.rudder * way * 0.07 + Math.sin(wrapAngle(wind.dir - ship.heading)) * 0.06 * (ship.sail / 2);
-  ship.heel = approach(ship.heel, heelTarget, 2, dt);
-  const s = swellAt(ship.x, ship.z, time);
+  ship.heel = approach(ship.heel, heelTarget * (1 + heavy * 0.8), 2, dt);
+  const s = swellAt(ship.x, ship.z, time, wind.swell ?? 1);
   const fx = f.x;
   const fz = f.z;
   ship.bob.h = s.h * 0.85;

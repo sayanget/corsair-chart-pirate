@@ -9,9 +9,19 @@ import { PALETTE } from '../core/config.js';
 const SUN = (new URLSearchParams(window.location.search).get('sun') ?? '').split(',').map(Number);
 const SUN_AZ = Number.isFinite(SUN[0]) && SUN.length > 1 ? SUN[0] : 2.55;
 const SUN_EL = Number.isFinite(SUN[1]) && SUN.length > 1 ? SUN[1] : 0.13;
-/** Half-width (yards) of the square the shadow map covers round the focus. */
-const SHADOW_HALF = 190;
-const SHADOW_SIZE = 2048;
+/** Light levels (the visual pass tunes these). The fill is kept well under the sun so faces
+ * turned from the low sun read clearly darker than the lit ones. */
+export const SUN_INTENSITY = 3.1;
+export const HEMI_INTENSITY = 0.95;
+export const AMBIENT_INTENSITY = 0.16;
+export const SHADOW_STRENGTH = 0.85;
+/** Half-width (yards) of the ground the shadow map covers, centred ahead of the lens. */
+const SHADOW_HALF = 340;
+const SHADOW_SIZE = 3072;
+/** Tallest land (yards) that must receive shadow inside the box. */
+const MAX_LAND = 170;
+/** How far up-sun of the box casters are caught (a hill this far off still throws its shadow in). */
+const CASTER_REACH = 1500;
 
 export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -26,41 +36,61 @@ export function createStage(canvas) {
   scene.fog = new THREE.Fog(PALETTE.fog, 1300, 5200);
   const camera = new THREE.PerspectiveCamera(52, 1, 1, 20000);
 
+  // The one sun direction: sky disc, sail rim light, sea glint, baked hill shading and shadows all
+  // read this vector (handed out by the world view), so they agree under ?sun= too.
   const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
-  const sun = new THREE.DirectionalLight(0xffc483, 3.1);
+  const sun = new THREE.DirectionalLight(0xffc483, SUN_INTENSITY);
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE);
+  // The light's frame: `right` across the sun's bearing, `up` the light-space vertical.
+  const right = new THREE.Vector3().crossVectors(sunDir, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, sunDir).normalize();
+  // A square of sea +-SHADOW_HALF seen from a low sun is a thin band in light space: +-HALF*sin(el)
+  // tall, plus the hills standing in it. Fitting top/bottom to that (not +-HALF) spends the texels
+  // where they show, so a 7.5 degree sun still gives crisp shadows along its bearing.
+  const sinEl = Math.max(0.05, sunDir.y);
+  const cosEl = Math.sqrt(1 - sinEl * sinEl);
   const sc = sun.shadow.camera;
   sc.left = -SHADOW_HALF;
   sc.right = SHADOW_HALF;
-  sc.top = SHADOW_HALF;
-  sc.bottom = -SHADOW_HALF;
-  sc.near = 10;
-  sc.far = 1600;
+  sc.top = SHADOW_HALF * sinEl + MAX_LAND * cosEl;
+  sc.bottom = -SHADOW_HALF * sinEl - 12;
+  const lightDist = CASTER_REACH + SHADOW_HALF;
+  sc.near = 1;
+  sc.far = lightDist + SHADOW_HALF * cosEl + 60;
   sc.updateProjectionMatrix();
+  // Depth range ~2.2 km: bias ~0.9 yd along the ray; normalBias pushes off faces grazing the sun.
   sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.35;
+  sun.shadow.normalBias = 0.6;
   sun.shadow.radius = 2.2;
-  sun.shadow.intensity = 0.82;
+  sun.shadow.intensity = SHADOW_STRENGTH;
   scene.add(sun, sun.target);
-  scene.add(new THREE.HemisphereLight(0xc6dcf2, 0x2f7480, 1.45));
-  scene.add(new THREE.AmbientLight(0xffeedd, 0.32));
+  scene.add(new THREE.HemisphereLight(0xc6dcf2, 0x2f7480, HEMI_INTENSITY));
+  scene.add(new THREE.AmbientLight(0xffeedd, AMBIENT_INTENSITY));
 
-  // The shadow box rides with the focus (the Magpie), snapped to whole shadow texels in the
-  // light's own frame so the edges of the shadows never crawl as she sails.
-  const texel = (SHADOW_HALF * 2) / SHADOW_SIZE;
-  const right = new THREE.Vector3().crossVectors(sunDir, new THREE.Vector3(0, 1, 0)).normalize();
-  const up = new THREE.Vector3().crossVectors(right, sunDir).normalize();
+  // Snapped to whole shadow texels in the light's own frame, so shadow edges never crawl.
+  const texelR = (sc.right - sc.left) / SHADOW_SIZE;
+  const texelU = (sc.top - sc.bottom) / SHADOW_SIZE;
   const f = new THREE.Vector3();
   function followSun(x, y, z) {
     f.set(x, y, z);
-    const a = Math.round(f.dot(right) / texel) * texel - f.dot(right);
-    const b = Math.round(f.dot(up) / texel) * texel - f.dot(up);
+    const a = Math.round(f.dot(right) / texelR) * texelR - f.dot(right);
+    const b = Math.round(f.dot(up) / texelU) * texelU - f.dot(up);
     f.addScaledVector(right, a).addScaledVector(up, b);
     sun.target.position.copy(f);
-    sun.position.copy(f).addScaledVector(sunDir, 800);
+    sun.position.copy(f).addScaledVector(sunDir, lightDist);
     sun.target.updateMatrixWorld();
     sun.updateMatrixWorld();
+  }
+  // Centre the box on the sea ahead of the lens: where the view ray meets the water, no further
+  // than most of a half-width out, so the near foreground (and the ships in it) stay covered.
+  const look = new THREE.Vector3();
+  function followView(cam) {
+    cam.getWorldDirection(look);
+    const flat = Math.hypot(look.x, look.z) || 1;
+    const t = look.y < -0.01 ? cam.position.y / -look.y : Infinity;
+    const ahead = Math.min(t * flat, SHADOW_HALF * 0.72);
+    followSun(cam.position.x + (look.x / flat) * ahead, 0, cam.position.z + (look.z / flat) * ahead);
   }
   followSun(0, 0, 0);
 
@@ -73,5 +103,5 @@ export function createStage(canvas) {
   };
   window.addEventListener('resize', resize);
   resize();
-  return { renderer, scene, camera, sunDir, sun, followSun, resize };
+  return { renderer, scene, camera, sunDir, sun, followSun, followView, resize };
 }

@@ -9,6 +9,7 @@ import { createWind } from '../sailing/wind.js';
 import { createShip } from '../ships/shipFactory.js';
 import { PLAYER_SHIP_NAME } from '../ships/shipNames.js';
 import { createBounty } from './bounty.js';
+import { createWeather } from '../world/weather.js';
 
 export function createGame(seed) {
   const rng = createRandom(seed);
@@ -34,6 +35,7 @@ export function createGame(seed) {
     markets,
     fog: createFog(),
     wind: createWind(rng, 2.3, 15),
+    weather: createWeather(seed),
     player,
     ships: [player],
     balls: [],

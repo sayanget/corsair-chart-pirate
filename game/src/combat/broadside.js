@@ -41,13 +41,15 @@ export function fireBroadside(world, ship, side, ax, az, rng) {
   const sx = Math.cos(ship.heading) * SIDE_SIGN[side];
   const sz = Math.sin(ship.heading) * SIDE_SIGN[side];
   const n = ship.guns;
+  // A heavy swell throws the guns' aim about: wider scatter in bearing and range.
+  const sea = 1 + (world.wind?.heavy || 0) * 1.3;
   const len = ship.klass.length * 0.62;
   for (let i = 0; i < n; i += 1) {
     const along = n === 1 ? 0 : (i / (n - 1) - 0.5) * len;
     const x = ship.x + f.x * along + sx * ship.klass.beam * 0.55;
     const z = ship.z + f.z * along + sz * ship.klass.beam * 0.55;
-    const b = bearing + rng.range(-0.045, 0.045);
-    const d = range * rng.range(0.9, 1.08);
+    const b = bearing + rng.range(-0.045 * sea, 0.045 * sea);
+    const d = range * rng.range(0.9 - 0.08 * (sea - 1), 1.08 + 0.08 * (sea - 1));
     const t = d / MUZZLE_SPEED;
     launchBall(world, {
       owner: ship.id,

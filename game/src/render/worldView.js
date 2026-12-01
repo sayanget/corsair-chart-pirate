@@ -14,6 +14,7 @@ import { createSeabirds } from './seabirds.js';
 import { createEffects } from './effects.js';
 import { createArcOverlay } from './arcOverlay.js';
 import { createCameraRig } from './cameraRig.js';
+import { applyWeatherVisuals } from './weatherFx.js';
 import { createRandom } from '../core/random.js';
 import { landHeight, lineHitsLand } from '../world/archipelago.js';
 
@@ -22,7 +23,7 @@ export function createWorldView(canvas, world) {
   const { scene, camera, renderer, sunDir } = stage;
   const ocean = createOcean(scene, world.isles, sunDir);
   const sky = createSky(scene, sunDir);
-  const islands = createIslands(scene, world.isles, world.seed);
+  const islands = createIslands(scene, world.isles, world.seed, sunDir);
   const ground = (x, z) => landHeight(world.isles, x, z);
   const fx = createEffects(scene, createRandom(world.seed + 5), ground);
   const birds = createSeabirds(scene, world, ground);
@@ -146,8 +147,12 @@ export function createWorldView(canvas, world) {
     }
   }
 
-  return {
+  const view = {
     stage,
+    ocean,
+    sky,
+    /** The weather the frame is drawn in (world.weather; read by render/weatherFx.js). */
+    weather: world.weather,
     rig,
     fx,
     arcs,
@@ -194,13 +199,10 @@ export function createWorldView(canvas, world) {
       const c = camera.position;
       ocean.update(time, c.x, c.z);
       sky.update(c.x, c.z, c.y);
-      // The shadow box follows the Magpie; with no ship, the sea a little ahead of the lens.
-      const p = world.player;
-      if (p && p.alive) stage.followSun(p.x, 0, p.z);
-      else {
-        camera.getWorldDirection(v3);
-        stage.followSun(c.x + v3.x * 150, 0, c.z + v3.z * 150);
-      }
+      view.weather = world.weather;
+      applyWeatherVisuals(view, view.weather);
+      // The shadow box covers what the lens sees: the sea and land ahead of the camera.
+      stage.followView(camera);
       ocean.useShadow(stage.sun);
       fx.setViewport(renderer.domElement.height);
       renderer.render(scene, camera);
@@ -241,4 +243,5 @@ export function createWorldView(canvas, world) {
       return { x, z };
     },
   };
+  return view;
 }

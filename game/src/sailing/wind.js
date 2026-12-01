@@ -13,6 +13,12 @@ export function createWind(rng, startDir = 2.4, startSpeed = 15) {
     nextShift: rng.range(40, 70),
     gustTimer: rng.range(5, 12),
     rng,
+    // Set by the weather each step (world/weather.js); neutral values in clear weather.
+    weatherAdd: 0, // knots added to the wind's settled strength
+    gustK: 1, // gust strength multiplier
+    shiftK: 1, // how often and how far the wind shifts
+    swell: 1, // swell height multiplier (sailing/swell.js)
+    heavy: 0, // 0..1 how heavy the sea is running
   };
 }
 
@@ -28,19 +34,19 @@ export function stepWind(wind, dt) {
   let shifted = false;
   wind.nextShift -= dt;
   if (wind.nextShift <= 0) {
-    wind.nextShift = rng.range(45, 90);
-    wind.targetDir = wrapAngle(wind.dir + rng.range(-1.3, 1.3));
+    wind.nextShift = rng.range(45, 90) / wind.shiftK;
+    wind.targetDir = wrapAngle(wind.dir + rng.range(-1.3, 1.3) * wind.shiftK);
     wind.targetSpeed = clamp(wind.speed + rng.range(-6, 6), 7, 24);
     shifted = true;
   }
   const turn = angleDiff(wind.dir, wind.targetDir);
   wind.dir = wrapAngle(wind.dir + clamp(turn, -0.05 * dt, 0.05 * dt) + turn * 0.02 * dt);
-  wind.speed = approach(wind.speed, wind.targetSpeed, 0.15, dt);
+  wind.speed = approach(wind.speed, wind.targetSpeed + wind.weatherAdd, 0.15, dt);
 
   wind.gustTimer -= dt;
   if (wind.gustTimer <= 0) {
-    wind.gustTimer = rng.range(6, 15);
-    wind.gustTarget = rng.range(2, 5);
+    wind.gustTimer = rng.range(6, 15) / wind.gustK;
+    wind.gustTarget = rng.range(2, 5) * wind.gustK;
   }
   wind.gustTarget = (wind.gustTarget ?? 0) * Math.exp(-0.5 * dt);
   wind.gust = approach(wind.gust, wind.gustTarget, 1.5, dt);

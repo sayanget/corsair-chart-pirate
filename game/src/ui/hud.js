@@ -12,6 +12,7 @@ import { createShipLabels } from './shipLabels.js';
 import { createBanners } from './banners.js';
 import { drawChart } from './chartRenderer.js';
 import { contextOrder } from '../game/playerOrders.js';
+import { WEATHER_WORDS } from '../world/weather.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -40,6 +41,7 @@ export function createHud(world) {
   ev.on('repelled', () => banners.shout('REPELLED!', 'The boarders are thrown back'));
   ev.on('discovered', ({ isle }) => banners.shout('LAND HO!', `${isle.name} added to the chart`));
   ev.on('hoard', ({ gold }) => banners.shout('THE DROWNED HOARD!', `${gold} doubloons hauled up from the deep`));
+  ev.on('weather', ({ state }) => banners.shout(WEATHER_WORDS[state].title, WEATHER_WORDS[state].text));
   ev.on('windShift', () => banners.shout('WIND SHIFT', 'Trim your course to the new wind'));
   ev.on('bounty', ({ ship, reward }) => banners.shout('BOUNTY PAID!', `${ship.name} — the Brethren pay ${reward} doubloons`));
   ev.on('bountySighted', ({ ship }) => banners.shout('THE MARKED FRIGATE!', `${ship.name} — ${world.bounty.reward} doubloons on her`));

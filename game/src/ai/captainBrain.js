@@ -38,7 +38,7 @@ export function thinkCaptain(ship, world, dt, rng) {
   let want;
   if (fight) {
     ai.mode = 'attack';
-    ship.sail = 2;
+    ship.sail = (world.wind.heavy || 0) > 0.75 ? 1 : 2; // fight under reefed topsails in a storm
     const rel = angleDiff(ship.heading, toP);
     ai.side = rel >= 0 ? 1 : -1; // present the side the player is already on
     if (d > range * 0.85) want = toP - ai.side * 0.5; // close, angling to open the broadside
@@ -52,7 +52,7 @@ export function thinkCaptain(ship, world, dt, rng) {
     want = wrapAngle(toP + Math.PI);
   } else {
     ai.mode = 'cruise';
-    ship.sail = 2;
+    ship.sail = (world.wind.heavy || 0) > 0.45 ? 1 : 2; // reef down in a heavy sea
     if (!ai.dest || dist(ship.x, ship.z, ai.dest.x, ai.dest.z) < 200) {
       const ports = world.isles.filter((i) => i.port);
       ai.dest = rng.pick(ports).port;

@@ -6,6 +6,7 @@
 import { dist } from '../core/mathUtil.js';
 import { FACTIONS } from '../ships/shipClasses.js';
 import { isBountyShip } from '../game/bounty.js';
+import { visibleRange } from '../world/weather.js';
 
 const LABEL_RANGE = 1300;
 const HORIZON = 480;
@@ -16,10 +17,12 @@ export function createShipLabels(el) {
     draw(world, view) {
       const p = world.player;
       const live = new Set();
+      // Rain and spray close the range at which a sail can be made out at all.
+      const maxD = visibleRange(world, LABEL_RANGE);
       for (const ship of world.ships) {
         if (ship === p || !ship.alive) continue;
         const d = dist(p.x, p.z, ship.x, ship.z);
-        if (d > LABEL_RANGE) continue;
+        if (d > maxD) continue;
         const pos = view.project(ship.x, ship.klass.length * 1.45 + 8, ship.z);
         if (!pos || pos.x < -100 || pos.x > window.innerWidth + 100 || pos.y < 0) continue;
         live.add(ship.id);
@@ -52,7 +55,8 @@ export function createShipLabels(el) {
         tag.style.left = `${Math.max(sideL + half, Math.min(window.innerWidth - sideR - half, pos.x)).toFixed(1)}px`;
         // Never under the banners across the top of the screen.
         tag.style.top = `${Math.max(compact ? 150 : 212, pos.y).toFixed(1)}px`;
-        const fade = d > 900 ? Math.max(0.5, 1 - (d - 900) / 600) : 1;
+        const fadeFrom = maxD - 400;
+        const fade = d > fadeFrom ? Math.max(maxD < LABEL_RANGE ? 0 : 0.5, 1 - (d - fadeFrom) / 600) : 1;
         tag.style.opacity = String(masked ? fade * 0.4 : fade);
       }
       for (const [id, tag] of tags) {

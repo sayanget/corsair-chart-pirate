@@ -8,6 +8,7 @@ import { compassName } from '../core/mathUtil.js';
 import { windFrom, windStrength } from '../sailing/wind.js';
 import { angleOffWind, pointOfSailName, sailEfficiency } from '../sailing/pointsOfSail.js';
 import { effectivePointing } from '../economy/officers.js';
+import { weatherLabel } from '../world/weather.js';
 
 const KNOTS = 0.55; // world units/s to the knots shown
 const DEG = Math.PI / 180;
@@ -215,7 +216,7 @@ export function createWindRose(canvas, textEl) {
         + `<div class="bar windbar"><i style="width:${Math.round(eff * 100)}%"></i></div>`
         + `<div>Heading <b>${compassName(p.heading)}</b> · ${Math.round(off / DEG)}° off</div>`
         + `<div>Wind <b>${windStrength(wind).toFixed(0)} kn</b> from <b>${compassName(from)}</b></div>`
-        + `<div class="muted">No-go inside ${noGo}° of the wind</div>`;
+        + `<div class="muted">No-go inside ${noGo}° · Sky: ${weatherLabel(world.weather)}</div>`;
       if (text !== lastText) {
         textEl.innerHTML = text;
         lastText = text;
